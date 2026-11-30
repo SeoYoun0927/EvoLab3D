@@ -1,0 +1,286 @@
+import java.util.ArrayList;
+import java.util.Random;
+import java.io.File;
+import processing.event.MouseEvent;
+
+// EVO LAB / Processing Java mode. All distances in the model are metres.
+EvoCore.BodyPlan body = new EvoCore.BodyPlan();
+EvoCore.Terrain terrain = new EvoCore.Terrain(0);
+EvoCore.Evolution evolution;
+EvoCore.Creature replay, reference;
+EvoScene world;
+PFont uiFont, numberFont;
+final int BG = #0C1017, PANEL = #151C26, LINE = #293442;
+final int TEXT = #EAF0F6, MUTED = #A1ADBD, TEAL = #83E8C0, CORAL = #F2AE91;
+final int VIEW_X=284, VIEW_Y=148, VIEW_W=972, VIEW_H=394;
+int mode=0, speedIndex=0, sliderDrag=-1;
+int lastTime, toastUntil=0, lastGeneration=0;
+float accumulator=0;
+double replayElapsed=0;
+int[] speeds={1,4,12};
+boolean paused=false, showMuscles=true, showContacts=true, rotating=false;
+boolean importedResult=false;
+boolean balanceEnabled=true;
+boolean naturalGait=true;
+boolean freeGait=false;
+int objective=0;
+volatile File pendingResultFile=null;
+boolean captureRequested=false;
+boolean verifyRequested=false;
+String lastSavedPath="";
+long runSeed=20261118L;
+String toast="", runLabel="QUADRUPED / 01";
+EvoCore.Genome importedChampion, importedBaseline;
+double importedScore=0;
+ArrayList<Double> importedBest=new ArrayList<Double>();
+ArrayList<Double> importedMean=new ArrayList<Double>();
+
+void settings() { size(1280,840,P2D); pixelDensity(1); smooth(4); }
+
+void setup() {
+  surface.setTitle("EVO LAB · 보행 진화 실험실");
+  surface.setResizable(true);
+  uiFont=createFont(pickFont(),18,true);
+  numberFont=createFont("Monospaced",24,true);
+  textFont(uiFont);
+  frameRate(60);
+  world=new EvoScene(VIEW_W,VIEW_H);
+  newExperiment(false);
+  loadLab();
+  captureRequested=new File(sketchPath("tools/capture.flag")).exists();
+  verifyRequested=new File(sketchPath("tools/verify.flag")).exists();
+  openDesigner(true);
+  lastTime=millis();
+}
+
+String pickFont() {
+  String[] choices={"AppleSDGothicNeo-Regular","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR","SansSerif"};
+  String[] installed=PFont.list();
+  for(String candidate:choices) for(String name:installed) if(name.equals(candidate)) return candidate;
+  return "SansSerif";
+}
+
+void draw() {
+  if(verifyRequested) verifyBeforeFrame();
+  if(pendingResultFile!=null) {
+    File requested=pendingResultFile;pendingResultFile=null;loadResult(requested);
+  }
+  int now=millis();
+  float wallTime=min((now-lastTime)/1000.0f,0.10f); lastTime=now;
+  tickLab();
+  if(designOpen)tickDesigner(wallTime);
+  if(!paused && !helpOpen && !labOpen && !designOpen && sliderDrag<0) {
+    accumulator+=wallTime*speeds[speedIndex];
+    int steps=0;
+    while(accumulator>=EvoCore.DT && steps<96) {
+      if(mode==0) evolution.step();
+      else {
+        replay.step();
+        if(reference!=null) reference.step();
+        replayElapsed+=EvoCore.DT;
+        if(replayElapsed>=episodeDuration()) restartReplay();
+      }
+      accumulator-=(float)EvoCore.DT; steps++;
+    }
+    if(steps==96) accumulator=min(accumulator,0.15f);
+  } else accumulator=0;
+
+  archiveCurrent();
+  background(BG);
+  updateUILayout();
+  pushMatrix(); translate(uiOffsetX,uiOffsetY); scale(uiScale);
+  interactiveHover=false; hoverHint="";
+  if(designOpen) {drawDesigner();} else if(labOpen) {drawLab();} else {
+  drawHeader(); drawControls();
+  EvoCore.Creature visible=mode==0 ? evolution.population[0] : replay;
+  world.draw(visible,mode>=2?reference:null,terrain,showMuscles,mode>=2,showContacts);
+  image(world.canvas,VIEW_X,VIEW_Y);
+  drawViewportLabels(visible);
+  drawTransport(); drawMetrics(visible); drawHistory(); drawFooter();
+  if(helpOpen) drawHelp();
+  }
+  popMatrix();
+  if(interactiveHover) cursor(HAND); else cursor(ARROW);
+  if(verifyRequested) verifyAfterFrame();
+  String capture=System.getProperty("evolab.capture");
+  if(capture!=null && frameCount==150) saveFrame(capture);
+  if(captureRequested && frameCount==150) {
+    saveFrame(sketchPath("preview.png"));
+    println("EVO_LAB_RENDER_OK frame="+frameCount+" fps="+frameRate+" completed="+evolution.completedGenerations);
+  }
+}
+
+void newExperiment(boolean newSeed) {
+  archiveCurrent();
+  if(newSeed) runSeed+=97;
+  importedResult=false;naturalGait=true;
+  evolution=new EvoCore.Evolution(runSeed,body.copy(),terrain,balanceEnabled,naturalGait,freeGait,objective,null);
+  currentRunId=labId();currentRunSeed=runSeed;currentRunLabel=(freeGait?"자유 탐색":"4박 보행")+" · "+goalNames[objective];currentSourceId="";archivedGeneration=-1;timelineOverride=null;importRecordId="";
+  mode=0; accumulator=0;
+  restartReplay(); world.resetCamera(); syncDraft();
+}
+
+EvoCore.Genome currentChampion() {
+  if(importedResult) return importedChampion;
+  return evolution.champion!=null?evolution.champion:evolution.leader().genome;
+}
+
+void restartReplay() {
+  replayElapsed=0;
+  if(mode==4&&compareA!=null&&compareB!=null) {
+    replay=compareA.config.creature(compareA.champion);reference=compareB.config.creature(compareB.champion);return;
+  }
+  EvoCore.Genome shown=timelineOverride==null?currentChampion():timelineOverride.genome;
+  replay=new EvoCore.Creature(shown.copy(),body.copy(),terrain,mode==3||balanceEnabled,naturalGait,freeGait,objective);
+  EvoCore.Genome base=mode==3?currentChampion():importedResult?importedBaseline:evolution.baseline;
+  reference=new EvoCore.Creature(base.copy(),body.copy(),terrain,mode==3?false:balanceEnabled,naturalGait,freeGait,objective);
+}
+
+void changeMode(int next) {
+  timelineOverride=null;
+  if(next==0 && importedResult) {
+    newExperiment(false); message("저장된 결과 감상을 마치고 새 실험을 시작했어요.");
+  } else {
+    mode=next;
+    if(next!=0) {
+      restartReplay();
+      if(!importedResult && evolution.completedGenerations==0) message("첫 세대 평가 전입니다. 현재 초기 개체를 재생해요.");
+    }
+  }
+  accumulator=0;
+}
+
+void keyPressed() {
+  if(designOpen){if(key==ESC){key=0;closeDesigner();}return;}
+  if((key=='e'||key=='E')&&!helpOpen){openDesigner(false);return;}
+  if(labOpen) {if(key==ESC||key=='l'||key=='L') {key=0;labOpen=false;labDrag=-1;}return;}
+  if(key=='l'||key=='L') {openLab();return;}
+  if(helpOpen) {
+    if(key==ESC || key=='h' || key=='H') {key=0;helpOpen=false;}
+    return;
+  }
+  if(key==' ') paused=!paused;
+  if(key=='1') changeMode(0);
+  if(key=='2') changeMode(1);
+  if(key=='3') changeMode(2);
+  if(key=='4') changeMode(3);
+  if(key=='b'||key=='B') pushComparison();
+  if(key=='r'||key=='R') world.resetCamera();
+  if(key=='n'||key=='N') {newExperiment(true);message("새 실험을 시작했어요.");}
+  if(key=='s'||key=='S') saveResult();
+  if(key=='o'||key=='O') openResult();
+  if(key=='d'||key=='D') {loadResult(new File(dataPath("example_result.json")));message("실제 12세대 실험 예시를 불러왔어요.");}
+  if(key=='h'||key=='H') helpOpen=true;
+  if(key=='p'||key=='P') {saveFrame(sketchPath("results/screenshot-####.png"));message("화면을 results 폴더에 저장했어요.");}
+  if(key==ESC) {key=0;paused=true;}
+}
+
+void openResult() { selectInput("EVO LAB 결과 JSON을 선택하세요.","resultSelected"); }
+
+void saveResult() {
+  if(!importedResult && evolution.completedGenerations==0) {message("첫 세대 평가가 완료된 후 저장할 수 있어요.");return;}
+  try {
+    JSONObject data=new JSONObject();
+    data.setString("format","evolab3d-result-v5");
+    if(body.design!=null)data.setJSONObject("bodyDesign",bodyDesignJSON(body.design));
+    data.setString("controller",naturalGait?"experiment-walk-v1":"balance-pd-v1");
+    data.setBoolean("naturalGait",naturalGait);data.setBoolean("freeGait",freeGait);data.setInt("objective",objective);
+    data.setJSONArray("snapshots",snapshotsJSON(importedResult?importedSnapshots:evolution.snapshots));
+    data.setBoolean("balanceEnabled",balanceEnabled);
+    data.setString("description","Actual evaluated controller; simplified 3D particle physics, not a biological model.");
+    data.setLong("seed",runSeed); data.setInt("terrain",terrain.mode);
+    data.setDouble("length",body.length);data.setDouble("width",body.width);data.setDouble("height",body.height);
+    data.setDouble("bestScore",importedResult?importedScore:evolution.bestScore);
+    data.setJSONArray("champion",geneJSON(currentChampion()));
+    data.setJSONArray("baseline",geneJSON(importedResult?importedBaseline:evolution.baseline));
+    data.setJSONArray("bestHistory",historyJSON(importedResult?importedBest:evolution.bestHistory));
+    data.setJSONArray("meanHistory",historyJSON(importedResult?importedMean:evolution.meanHistory));
+    String filename="evolab-"+year()+nf(month(),2)+nf(day(),2)+"-"+nf(hour(),2)+nf(minute(),2)+nf(second(),2)+"-"+(System.currentTimeMillis()%1000)+".json";
+    String path=sketchPath("results/"+filename);
+    File parent=new File(path).getParentFile();
+    if(!parent.exists()&&!parent.mkdirs()) throw new RuntimeException("폴더를 만들 수 없습니다.");
+    saveJSONObject(data,path);
+    lastSavedPath=path;
+    message("저장 완료 · results/"+filename);
+  } catch(Exception ex) {message("저장 실패 · "+ex.getMessage());}
+}
+
+JSONArray geneJSON(EvoCore.Genome genome) {JSONArray a=new JSONArray();for(double v:genome.genes) a.append(v);return a;}
+JSONArray historyJSON(ArrayList<Double> h) {JSONArray a=new JSONArray();for(double v:h) a.append(v);return a;}
+
+void resultSelected(File selected) {
+  if(selected!=null) pendingResultFile=selected;
+}
+
+void loadResult(File selected) {
+  try {
+    JSONObject data=loadJSONObject(selected.getAbsolutePath());
+    if(data==null) throw new RuntimeException("EVO LAB 결과 파일이 아닙니다.");
+    String format=data.getString("format","");
+    boolean legacy="evolab3d-result-v1".equals(format);
+    boolean designed="evolab3d-result-v5".equals(format);
+    boolean experiment=designed||"evolab3d-result-v4".equals(format);
+    boolean nextNatural=experiment?data.getBoolean("naturalGait"):"evolab3d-result-v3".equals(format);
+    boolean nextFree=experiment?data.getBoolean("freeGait"):false;
+    int nextObjective=experiment?data.getInt("objective"):0;
+    if(nextObjective<0||nextObjective>2||(!nextNatural&&(nextFree||nextObjective!=0))) throw new RuntimeException("실험 설정이 올바르지 않습니다.");
+    ArrayList<EvoCore.Snapshot> nextSnapshots=experiment?readSnapshots(data.getJSONArray("snapshots")):new ArrayList<EvoCore.Snapshot>();
+    if(!legacy&&!experiment&&!nextNatural&&!"evolab3d-result-v2".equals(format)) throw new RuntimeException("지원하지 않는 결과 형식입니다.");
+    String expectedController=nextNatural?(experiment?"experiment-walk-v1":"walk-feedback-v1"):"balance-pd-v1";
+    if(!legacy&&!expectedController.equals(data.getString("controller",""))) throw new RuntimeException("지원하지 않는 보행 제어 버전입니다.");
+    boolean nextBalance=legacy?false:data.getBoolean("balanceEnabled");
+    EvoCore.BodyPlan nextBody=new EvoCore.BodyPlan();
+    nextBody.length=bounded(data.getDouble("length"),1.3,2.5);
+    nextBody.width=bounded(data.getDouble("width"),0.7,1.5);
+    nextBody.height=bounded(data.getDouble("height"),0.8,1.7);
+    if(designed&&data.hasKey("bodyDesign")){nextBody.design=readBodyDesign(data.getJSONObject("bodyDesign"),nextBody);if(!nextNatural)throw new RuntimeException("이 몸은 새 보행 제어가 필요합니다.");}
+    int nextTerrain=data.getInt("terrain");
+    if(nextTerrain<0||nextTerrain>2) throw new RuntimeException("지원하지 않는 지형입니다.");
+    EvoCore.Genome nextChampion=readGenome(data.getJSONArray("champion"));
+    EvoCore.Genome nextBaseline=readGenome(data.getJSONArray("baseline"));
+    ArrayList<Double> nextBest=readHistory(data.getJSONArray("bestHistory"));
+    ArrayList<Double> nextMean=readHistory(data.getJSONArray("meanHistory"));
+    if(nextBest.size()!=nextMean.size()||(!experiment&&nextBest.isEmpty())) throw new RuntimeException("평가 기록이 올바르지 않습니다.");
+    double score=bounded(data.getDouble("bestScore"),-100000,100000);
+    long nextSeed=data.hasKey("seed")?data.getLong("seed"):20261118L;
+    archiveCurrent();
+    body=nextBody;terrain=new EvoCore.Terrain(nextTerrain);balanceEnabled=nextBalance;naturalGait=nextNatural;
+    freeGait=nextFree;objective=nextObjective;importedSnapshots=nextSnapshots;timelineOverride=null;importRecordId="";
+    importedChampion=nextChampion;importedBaseline=nextBaseline;
+    importedBest=nextBest;importedMean=nextMean;importedScore=score;
+    importedResult=true; mode=2; paused=false;accumulator=0;
+    runSeed=nextSeed;
+    restartReplay();world.resetCamera();syncDraft();
+    message("결과를 불러왔어요 · 새 진화 실험은 별도로 시작합니다.");
+  } catch(Exception ex) {message("불러오기 실패 · "+ex.getMessage());}
+}
+
+double bounded(double v,double low,double high) {
+  if(Double.isNaN(v)||Double.isInfinite(v)||v<low-0.00001||v>high+0.00001) throw new RuntimeException("값의 범위가 올바르지 않습니다.");
+  return Math.max(low,Math.min(high,v));
+}
+
+EvoCore.Genome readGenome(JSONArray a) {
+  int expected=EvoCore.GENE_COUNT;
+  if(a==null||a.size()!=expected) throw new RuntimeException("근육 제어 데이터가 올바르지 않습니다.");
+  double[] genes=new double[expected];
+  for(int i=0;i<expected;i++) genes[i]=bounded(a.getDouble(i),0,1);
+  return new EvoCore.Genome(genes);
+}
+
+ArrayList<Double> readHistory(JSONArray a) {
+  if(a==null||a.size()>100000) throw new RuntimeException("평가 기록이 너무 큽니다.");
+  ArrayList<Double> values=new ArrayList<Double>();
+  for(int i=0;i<a.size();i++) values.add(bounded(a.getDouble(i),-100000,100000));
+  return values;
+}
+
+void message(String value) {toast=value;toastUntil=millis()+6500;}
+
+void pushComparison() {
+  if(mode!=3) {message("균형 비교 모드에서 같은 힘으로 두 개체를 밀어볼 수 있어요.  [4]");return;}
+  replay.push(0,1);reference.push(0,1);
+  message("두 개체에 같은 옆 방향 충격을 주었어요 · 보정 ON / OFF 비교");
+}
+
+double episodeDuration() {return naturalGait?EvoCore.Evolution.WALK_EPISODE_SECONDS:EvoCore.Evolution.EPISODE_SECONDS;}
