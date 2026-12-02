@@ -14,7 +14,6 @@ class EvoScene {
   final int groundColor = #151F2C;
   final int boneColor = #DCE5E7;
   final int jointColor = #52D9CA;
-  final int muscleColor = #F48677;
   final int comparisonColor = #809CD0;
 
   EvoScene(int w, int h) {
@@ -79,6 +78,7 @@ class EvoScene {
       focusY = requestedY;
       focused = true;
     } else if (follow) {
+      // CH7: tween only the viewing camera, never the simulated body's position.
       focusX = lerp(focusX, requestedX, 0.10f);
       focusZ = lerp(focusZ, requestedZ, 0.10f);
       focusY = lerp(focusY, requestedY, 0.08f);
@@ -161,6 +161,7 @@ class EvoScene {
   }
 
   void drawGround(EvoCore.Terrain terrain, float centerX, float minZ, float maxZ) {
+    // CH4: nested loops traverse the two-dimensional ground mesh.
     // Quarter-metre tessellation keeps the terrain mesh faithful on ramps.
     float originX = floor(centerX / 2) * 2 - 12;
     float originZ = minZ;
@@ -172,7 +173,9 @@ class EvoScene {
       canvas.beginShape(QUAD_STRIP);
       for (float z = originZ; z <= maxZ + 0.01f; z += 0.5f) {
         canvas.normal(0, -1, 0);
+        canvas.fill(groundMaterialColor(x,z));
         groundVertex(terrain, x, z, 0);
+        canvas.fill(groundMaterialColor(x+.5f,z));
         groundVertex(terrain, x + 0.5f, z, 0);
       }
       canvas.endShape();
@@ -293,7 +296,7 @@ class EvoScene {
       int tint;
       float radius;
       if (link.muscle) {
-        tint = baseline ? #637DA9 : lerpColor(#A76664, muscleColor, (activation + 1) * 0.5f);
+        tint = muscleActivationColor(activation);
         radius = baseline ? 0.018f : 0.025f + 0.008f * (activation + 1) * 0.5f;
       } else {
         tint = baseline ? #7087AE : boneColor;

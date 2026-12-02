@@ -41,6 +41,41 @@ Processing 4.5.6/macOS에서 실제 PDE 컴파일과 P3D 화면 출력을 확인
 
 `tests/BodyAnalysisTest.java`는 부분 완료 비교, 표본 편차, 정지·후진 시 효율 처리, 접촉 떨림, 좌우 보폭 차이, 실제 물리 재현과 시간 선택을 검사합니다. `tests/BodyComparisonPdeTest.java`는 저장된 기록의 진단·시드 변경·축소 화면의 슬라이더 입력까지 검사합니다. 전체 계산 회귀 검사와 새 진단 검사 883개, PDE 검사 27개를 통과했습니다. 실제 Processing 앱의 통합 검사 199개도 통과했으며 선택 시점의 3D 재생까지 검증했습니다. 계산 보고서는 `tools/body-diagnostics-test-report.txt`, PDE 보고서는 `tools/body-diagnostics-pde-test-report.txt`, 실제 화면은 `tools/qa-body-diagnostics-native.png`입니다. 실행 로그에서 발견한 커서 생성 중 메모리 오류에 대응해 같은 모양의 커서를 매 프레임 다시 요청하지 않고 모양이 바뀔 때만 갱신하도록 했습니다.
 
+## 수업 코드와 함수의 응용
+
+기존 몸 설계 → 학습 → 비교 → 진단 흐름 안에서 수업 코드를 응용했습니다. 아래의 **활용**은 기재한 개념·함수가 실제 실행된다는 뜻이며, 해당 장의 모든 예제와 함수를 구현했다는 뜻은 아닙니다. `VisualHelpers.pde`에는 목적별 보조 함수를 두고 관련 코드에 `CH번호` 주석을 달았습니다.
+
+| 수업 범위 | 실제 응용 코드 | 화면에서 확인하는 방법 | 범위 |
+|---|---|---|---|
+| CH2 기본 도형 | `rect()`, `ellipse()`, `line()`, `arc()`, `beginShape()` / `vertex()` | UI·지형·그래프, 균형 센서 아래 네 발의 원호 | 활용 |
+| CH3 색상 | `colorMode(HSB)`, `color()`, `map()`, `constrain()`, 알파값, `lerpColor()` | 근육이 늘어날 때 파랑, 중립은 초록, 수축할 때 주황. 같은 범례를 A/B에 적용 | 활용 |
+| CH4 반복 | 중첩 `for`, `while`, 배열 인덱스 | 지형 격자, 근육과 관절 순회, 발 × 시간 타임라인 | 활용 |
+| CH5 조건 | `if` / `else`, 비교·논리 연산, boolean | 접지·미끄러짐 색상 분기, 골인·정체 판정, 버튼 활성 조건 | 활용 |
+| CH6 무작위성 | Processing `noise()` / `noiseSeed()`, Java `Random` | 지면의 옅은 재질 무늬. 같은 좌표의 색이 유지되고 A/B 지면에도 같게 적용 | 활용. Processing `random()`은 사용하지 않음 |
+| CH7 움직임 | `setup()` / `draw()`, 속도·중력·마찰, `sin()` / `cos()`, 카메라 `lerp()` | 실제 보행, 부드러운 카메라 추적, 보행 원호 위의 움직이는 점 | 활용 |
+| CH8 좌표 변환 | `pushMatrix()` / `translate()` / `rotate()` / `scale()` / `popMatrix()` | A/B 몸 미리보기의 동일한 도형을 서로 다른 위치에 배치. 3D 뼈의 회전, 창 크기에 따른 UI 확대축소 | 활용 |
+| CH9 사용자 정의 함수 | 매개변수·반환값·공통 함수 | `muscleActivationColor()`는 색을 반환, `drawGaitCycle()`은 각 다리 값으로 반복 호출, `drawBodyCard()`는 두 몸에 재사용 | 활용 |
+| CH10 타이포그래피 | `PFont`, `createFont()`, `textSize()`, `textAlign()`, `textLeading()`, 문자열 배열 | 도움말의 텍스트 블록, 결과 수치, 알림 마지막 0.5초의 투명도 변화 | 활용 |
+| CH13 이미지 처리 | `PImage`, `createImage()`, `loadPixels()`, `pixels[]`, `updatePixels()`, `image()` | 기존 접지 타임라인을 발별 상태에 따라 이미지 픽셀로 구성해 표시 | 부분 활용. 외부 `loadImage()`, `filter()`, `blend()`는 미사용 |
+| CH14 비디오 | 없음 | 현재 보행 재생은 시뮬레이션 재계산이며 Movie 재생이 아님 | 미사용 |
+| CH16 GUI | 직접 만든 버튼·토글·슬라이더와 입력 이벤트 | 기존 환경 설정·몸 설계·시간 슬라이더 | 개념 활용. `ControlP5`와 노브는 미사용 |
+| CH17 출력 | `saveFrame()`, 추가로 JSON·CSV 저장 | P로 화면 저장, 실험실에서 CSV 저장 | 부분 활용. PDF·동영상 출력·독립 앱 패키지는 미추가 |
+| 조이스틱 응용 | 없음 | 마우스·키보드 입력만 사용 | Serial·Arduino·조이스틱 미사용 |
+
+### 이번에 보강한 코드의 의미
+
+- `VisualHelpers.pde::muscleActivationColor()`는 근육 목표 길이의 수축·이완 명령을 -1~1로 제한하고 HSB 색조로 변환합니다. 실제 힘이나 소모 에너지를 표현하는 색은 아닙니다. `pushStyle()` / `popStyle()`로 색상 모드를 복원하여 다른 UI의 RGB 색이 바뀌지 않습니다.
+- `drawGaitCycle()`은 `arc()`로 제어 주기의 진행량을, `sin()` / `cos()`로 원 위의 현재 위치를 표현합니다. `EvoCore.Creature.gaitCycle()`이 제어기와 화면에 같은 주기 값을 제공합니다. 디딤/들기 **명령**은 실제 접촉 여부와 다를 수 있으므로 기존 접지 센서 점은 유지합니다.
+- `groundMaterialColor()`는 고정 시드의 `noise()`로 색만 계산합니다. 기존 언덕의 높이는 이전과 같은 수식으로 계산하며, 물리 지형을 noise로 바꾸었다고 설명하지 않습니다. 렌더링이 진화의 난수 상태를 소비하지 않습니다.
+- `ContactRaster.imageFor()`는 기존 보행 진단의 접지·미끄러짐 표본을 1차원 `pixels[x+y*width]` 배열에 기록합니다. 표본이 같은 화면 픽셀에 겹치면 미끄러짐을 우선 표시하고, 측정 종료 후에는 접지 막대를 추가하지 않습니다. 표본·색·시간 범위가 같으면 이미지를 재사용하므로 시간 슬라이더 이동만으로 매번 픽셀을 다시 계산하지 않습니다.
+- `drawBodyCard()`는 투영한 몸 좌표 자체를 덮어쓰지 않고 행렬 변환으로 카드에 맞춥니다. 함수가 끝나면 행렬과 스타일을 복원합니다. `paragraph()`는 도움말의 줄바꿈·정렬·행간을 한 함수에서 관리합니다.
+
+발표 예시: 실행 화면에서 근육 색과 주기 원호를 설명 → 몸 A/B 화면에서 동일한 그리기 함수의 재사용을 설명 → 결과 상세에서 접지 타임라인의 배열·조건·픽셀 처리를 설명 → 코드의 대응 함수를 보여줍니다. 외부 입력 기능을 넣지 않았으므로 비디오·시리얼 활용으로 표시하지 않습니다.
+
+코드 위치: [VisualHelpers.pde](VisualHelpers.pde)는 새 공통 함수와 픽셀 처리, [BodyComparison.pde](BodyComparison.pde)의 `drawBodyCard()`는 몸 미리보기 변환, [Scene.pde](Scene.pde)의 `drawGround()` / `drawCreature()`는 지형·근육 표시, [Interface.pde](Interface.pde)의 `drawBalanceSensors()` / `drawHelp()`는 주기 원호·설명문, [EvoLab3D.pde](EvoLab3D.pde)의 `setup()` / `draw()`는 실행 구조입니다. [EvoCore.java](EvoCore.java)의 `gaitCycle()`은 보행 제어와 표시가 공유하는 계산이며 `Genome.random()` / `Evolution`은 Java 난수 기반 진화입니다.
+
+기존 버전과 18개 조건의 매 물리 스텝 좌표·점수·동작 비용·미끄러짐 및 2세대 학습 결과를 비교해 동일한 SHA-256을 확인했습니다(`tools/course-physics-test-report.txt`). 전체 계산 회귀 검사도 통과했습니다(`tools/course-regression-test-report.txt`). 실제 PDE를 컴파일한 화면·픽셀 검사 2,031개와 기존 A/B 저장·재생 검사 27개 결과는 `tools/course-visual-pde-test-report.txt`에 있습니다. 실제 Processing 앱의 통합 검사 204개도 통과했습니다. `tools/qa-course-functions-native.png`에서 주기 원호·근육 범례·지면 재질을, `tools/qa-course-pixels-native.png`에서 픽셀로 그린 진단 화면을 확인할 수 있습니다.
+
 ## 화면 정리
 
 주 화면 상단은 몸 설계·실험실/기록·도움말만 남겼습니다. 예시 전용 버튼과 D 단축키, 수동 결과 저장과 S 단축키, 같은 시드로 처음부터 버튼, 중복된 몸 치수 슬라이더를 제거했습니다. 결과 파일 열기와 CSV 내보내기는 실험실 기록 탭에 모았고, 첫 몸 설계 화면은 하단의 학습 시작 버튼 하나를 사용합니다. 삭제한 버튼의 클릭 영역도 제거했습니다. Processing 빌드와 실제 화면 통합 검사 179개를 통과했습니다. 시작 버튼 단일화, 제거한 버튼의 오작동 방지, 환경 적용·취소, 축소 창 입력, 자동 기록·재생을 확인했습니다.

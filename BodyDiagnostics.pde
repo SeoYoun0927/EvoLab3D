@@ -82,12 +82,10 @@ void drawBodyTrace(BodyAnalysis.Trace trace,float x,String title,int tint,float 
   label(title+" · "+status,x+20,538,15,trace.done&&!trace.matches?CORAL:tint);
   float start=x+76,w=504;double duration=bodyDiagnosticDuration();
   String[] feet={"앞 왼발","앞 오른발","뒤 왼발","뒤 오른발"};
+  ContactRaster raster=trace==bodyTraceA?bodyContactRasterA:bodyContactRasterB;
+  pushStyle();imageMode(CORNER);noTint();image(raster.imageFor(trace,duration,tint),start,550);popStyle();
   for(int foot=0;foot<4;foot++){
-    float y=550+foot*18;label(feet[foot],x+12,y+10,10,MUTED);noStroke();fill(BG);rect(start,y,w,12);
-    for(int j=0;j<trace.frames.size()-1;j++){
-      BodyAnalysis.Frame f=trace.frames.get(j),next=trace.frames.get(j+1);if((f.contacts&(1<<foot))==0)continue;
-      fill((f.sliding&(1<<foot))!=0?CORAL:tint);rect(start+(float)(f.time/duration)*w,y,max(.5,(float)((next.time-f.time)/duration)*w),12);
-    }
+    label(feet[foot],x+12,560+foot*18,10,MUTED);
   }
   label("기울기",x+12,637,10,MUTED);label(nf(tiltMax,1,0)+"°",x+12,651,10,MUTED);
   noStroke();fill(BG);rect(start,626,w,42);

@@ -49,6 +49,7 @@ void setup() {
   numberFont=createFont("Monospaced",24,true);
   textFont(uiFont);
   frameRate(60);
+  noiseSeed(20261118L); // CH6: reproducible ground material, separate from evolution RNG.
   world=new EvoScene(VIEW_W,VIEW_H);
   newExperiment(false);
   loadLab();

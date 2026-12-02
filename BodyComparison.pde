@@ -37,10 +37,14 @@ void drawBodyCard(EvoCore.BodyPlan plan,float x,String title,int tint){
   label("근육 "+muscles+" · 뼈 "+bones+" · "+nf((float)plan.length,1,2)+" × "+nf((float)plan.width,1,2)+" × "+nf((float)plan.height,1,2)+" m",x+20,200,12,MUTED);
   PVector[] points=new PVector[12];float minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
   for(int i=0;i<12;i++){EvoCore.Vec v=plan.design.position(i,plan);points[i]=new PVector((float)(v.x*.82+v.z*.57),(float)(-v.y+v.z*.27-v.x*.16));minX=min(minX,points[i].x);maxX=max(maxX,points[i].x);minY=min(minY,points[i].y);maxY=max(maxY,points[i].y);}
-  float scale=min(450/max(.1,maxX-minX),165/max(.1,maxY-minY));
-  for(PVector p:points){p.x=x+300+(p.x-(minX+maxX)/2)*scale;p.y=307+(p.y-(minY+maxY)/2)*scale;}
-  for(BodyDesign.Connection c:plan.design.connections){stroke(c.muscle?CORAL:#A1ADBD);strokeWeight(c.muscle?2:3);line(points[c.a].x,points[c.a].y,points[c.b].x,points[c.b].y);}
-  noStroke();fill(tint);for(PVector p:points)circle(p.x,p.y,8);
+  float diagramScale=min(450/max(.1,maxX-minX),165/max(.1,maxY-minY));
+  // CH8 / CH9: one local drawing routine serves both cards; model coordinates
+  // stay unchanged and line/node sizes remain constant on the screen.
+  pushStyle();pushMatrix();translate(x+300,307);scale(diagramScale);
+  translate(-(minX+maxX)/2,-(minY+maxY)/2);
+  for(BodyDesign.Connection c:plan.design.connections){stroke(c.muscle?CORAL:#A1ADBD);strokeWeight((c.muscle?2:3)/diagramScale);line(points[c.a].x,points[c.a].y,points[c.b].x,points[c.b].y);}
+  noStroke();fill(tint);for(PVector p:points)circle(p.x,p.y,8/diagramScale);
+  popMatrix();popStyle();
 }
 void drawBodyComparison(){
   if(bodyDetails){drawBodyDetails();return;}

@@ -1,0 +1,5 @@
+Exact trajectory / score / effort / slip digest across 18 conditions plus two generations
+Baseline commit: 18244d13ee2efa124959dec7559f041e38f68d21
+Before: 7340198ae09f098a21b470d22535dac0d4145a9d4505ea8a86e76f165c14863b
+After: 7340198ae09f098a21b470d22535dac0d4145a9d4505ea8a86e76f165c14863b
+PHYSICS_UNCHANGED_PASS

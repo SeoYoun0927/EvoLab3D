@@ -203,6 +203,15 @@ public class EvoCore {
         public double goalZ(){return originZ;}
         public double goalProgress(){return center().x-originX;}
 
+        /** Read-only command phase for display and control; contact is sensed separately. */
+        public double gaitCycle(int leg){
+            if(leg<0||leg>=4)throw new IllegalArgumentException("Unknown leg");
+            double cycle=naturalGait?(.35+.3*genome.genes[0])*Math.max(0,time-.6)
+                +(freeGait?genome.genes[1+leg]:walkOffsets[leg]+.02*(genome.genes[1+leg]-.5))
+                :genome.frequency()*time+genome.genes[1+leg];
+            return cycle-Math.floor(cycle);
+        }
+
         // Three-argument construction retains the original open-loop controller.
         public Creature(Genome genome,BodyPlan plan,Terrain terrain) {
             this(genome,plan,terrain,false);
@@ -421,9 +430,7 @@ public class EvoCore {
                 if(naturalGait) {
                     // Lateral-sequence four-beat walk: hind foot, then the forefoot
                     // on the same side. Bounded phase variations preserve coordination.
-                    double cycle=(.35+.3*genome.genes[0])*Math.max(0,time-.6)
-                            +(freeGait?genome.genes[1+i]:walkOffsets[i]+.02*(genome.genes[1+i]-.5));
-                    cycle-=Math.floor(cycle);
+                    double cycle=gaitCycle(i);
                     stride=(.12+.12*meanStride)*(1+.12*(genome.genes[5+i]-meanStride))*plan.length/1.8*warm;
                     lift=(.045+.045*meanLift)*(1+.16*(genome.genes[9+i]-meanLift))*plan.height*warm;
                     if(freeGait) {

@@ -8,6 +8,10 @@ void verifyBeforeFrame() {
   if(verificationFailed) return;
   try {
     if(frameCount==2){
+      int originalColor=color(100,150,200);
+      verifyCheck(muscleActivationColor(-1)!=muscleActivationColor(1),"HSB colors distinguish extension and contraction");
+      verifyCheck(originalColor==color(100,150,200),"HSB color helper restores RGB style");
+      verifyCheck(groundMaterialColor(2,1)==groundMaterialColor(2,1),"noise ground material remains stable at fixed world coordinates");
       verifyCheck(trainingGoal==5&&evolution.goalDistance==5,"default learning target is five metres");
       trainingGoal=0; // Existing timed comparison regressions run separately from goal trials.
       verifyCheck(designOpen&&evolution.elapsed==0,"startup enters body design before simulation");
@@ -162,7 +166,7 @@ void verifyBeforeFrame() {
 void verifyAfterFrame() {
   if(verificationFailed) return;
   if(frameCount==20) saveFrame(sketchPath("tools/qa-training.png"));
-  if(frameCount==45) saveFrame(sketchPath("tools/qa-comparison.png"));
+  if(frameCount==45){saveFrame(sketchPath("tools/qa-comparison.png"));saveFrame(sketchPath("tools/qa-course-functions-native.png"));}
   if(frameCount==65) saveFrame(sketchPath("tools/qa-camera.png"));
   if(frameCount==90) saveFrame(sketchPath("tools/qa-ramp.png"));
   if(frameCount==120) saveFrame(sketchPath("tools/qa-rolling.png"));

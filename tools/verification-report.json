@@ -1,5 +1,8 @@
 {
   "checks": [
+    "HSB colors distinguish extension and contraction",
+    "HSB color helper restores RGB style",
+    "noise ground material remains stable at fixed world coordinates",
     "default learning target is five metres",
     "startup enters body design before simulation",
     "startup default has exactly 4 basic muscles",
@@ -197,9 +200,11 @@
     "body result detail opens diagnostic traces",
     "diagnostic reconstruction matches saved final trials",
     "diagnostic cursor shares same physical time across bodies",
+    "contact timeline uses measured raster image",
+    "contact image is cached between cursor redraws",
     "diagnostic cursor opens paused side by side replay at selected time",
     "selected-time replay matches deterministic reference"
   ],
-  "checkCount": 199,
+  "checkCount": 204,
   "passed": true
 }

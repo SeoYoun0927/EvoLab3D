@@ -55,6 +55,10 @@ void verifyBodyComparison(){
     }
   }else if(bodyComparisonVerifyStage==5&&frameCount>bodyComparisonVerifyFrame+8){
     saveFrame(sketchPath("tools/qa-body-diagnostics-native.png"));
+    saveFrame(sketchPath("tools/qa-course-pixels-native.png"));
+    PImage measuredRaster=bodyContactRasterA.imageFor(bodyTraceA,bodyDiagnosticDuration(),TEAL);
+    verifyCheck(measuredRaster.width==504&&measuredRaster.height==66,"contact timeline uses measured raster image");
+    verifyCheck(measuredRaster==bodyContactRasterA.imageFor(bodyTraceA,bodyDiagnosticDuration(),TEAL),"contact image is cached between cursor redraws");
     double expected=bodyDiagnosticTime;verifyClick(450,488);
     verifyCheck(!labOpen&&mode==4&&paused&&Math.abs(replayElapsed-expected)<EvoCore.DT,"diagnostic cursor opens paused side by side replay at selected time");
     EvoCore.Creature expectedA=compareA.evaluationConfig.creature(compareA.champion);

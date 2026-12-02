@@ -95,7 +95,7 @@ void drawTransport() {
   hint(1144,558,102,34,mode==0?"이전 결과를 기록하고 새 초기 개체로 학습합니다.  [N]":"선택한 결과를 처음부터 다시 재생합니다.");
 }
 void drawBalanceSensors(EvoCore.Creature c) {
-  fill(BG,220);rect(1024,209,216,106,8);
+  fill(BG,220);rect(1024,209,216,192,8);
   label("균형 센서",1038,231,12,TEXT);
   rightLabel(c.balanceEnabled?"보정 ON":"보정 OFF",1226,231,11,c.balanceEnabled?TEAL:MUTED);
   label("앞뒤  "+nf((float)Math.toDegrees(c.pitch),1,1)+"°",1038,255,11,MUTED);
@@ -104,6 +104,18 @@ void drawBalanceSensors(EvoCore.Creature c) {
   for(int i=0;i<4;i++) {fill(c.footContact[i]?TEAL:LINE);circle(1168+i*17,275,7);}
   label("보정량",1038,300,10,MUTED);fill(LINE);rect(1082,294,144,4,2);
   fill(TEAL);rect(1082,294,144*constrain((float)c.balanceActivity,0,1),4,2);
+  label(c.time<.6?"보행 주기 · 준비 중":"보행 주기 · 제어값",1038,322,10,MUTED);
+  String[] feet={"앞 왼발","앞 오른발","뒤 왼발","뒤 오른발"};
+  for(int i=0;i<4;i++){
+    float cycle=(float)c.gaitCycle(i);
+    boolean support=c.naturalGait?(c.time<.6||c.stance[i]):sin(TWO_PI*cycle)<=0;
+    drawGaitCycle(1054+i*48,342,10,cycle,support,feet[i]);
+  }
+  label("근육",1038,389,10,MUTED);
+  label("늘어남",1072,389,10,muscleActivationColor(-1));
+  label("중립",1120,389,10,muscleActivationColor(0));
+  label("수축",1160,389,10,muscleActivationColor(1));
+  hint(1024,309,216,65,"원호는 각 다리의 제어 주기입니다. 청록은 디딤 명령, 주황은 들기 명령이며 실제 접지는 위의 점으로 확인합니다.");
 }
 void drawMetrics(EvoCore.Creature c) {
   if(mode==4) {
@@ -152,12 +164,14 @@ void plotHistory(ArrayList<Double> values,int start,float x,float y,float w,floa
 void drawFooter() {
   label("EVO LAB  /  "+nf(frameRate,1,0)+" FPS",24,824,10,MUTED);
   String status=hoverHint.length()>0?hoverHint:millis()<toastUntil?toast:"SPACE  재생 / 정지     1 · 2 · 3 · 4  모드 전환     H  도움말";
-  rightLabel(status,1256,824,11,hoverHint.length()>0?TEXT:millis()<toastUntil?TEAL:MUTED);
+  // CH3 / CH10: fade the existing notification during its last half-second.
+  int notice=color(131,232,192,constrain(map(toastUntil-millis(),0,500,0,255),0,255));
+  rightLabel(status,1256,824,11,hoverHint.length()>0?TEXT:millis()<toastUntil?notice:MUTED);
 }
 void drawHelp() {
   fill(BG,225);rect(0,0,UI_W,UI_H);panel(338,184,604,464);label("EVO LAB 사용 가이드",370,231,25,TEXT);label("만들고, 관찰하고, 비교하세요.",370,260,14,MUTED);button(844,208,66,32,"닫기",false);
   String[] titles={"01  환경과 몸 설정","02  진화 실험 관찰","03  최고 개체 비교"};String[] descriptions={"주 화면에서 환경을, 몸 설계·실험실에서 몸을 바꿉니다.","24개체를 평가하며 세대마다 한 개체를 계속 보여줍니다.","처음과 비교에서 초기 개체와 최고 개체를 함께 봅니다."};
-  for(int i=0;i<3;i++) {label(titles[i],370,307+i*58,15,TEAL);label(descriptions[i],370,330+i*58,13,TEXT);}
+  for(int i=0;i<3;i++) {label(titles[i],370,307+i*58,15,TEAL);paragraph(descriptions[i],370,315+i*58,540,36,13,18,TEXT);}
   stroke(LINE);line(370,468,910,468);noStroke();label("SPACE   재생 / 정지",370,502,13,TEXT);label("1 / 2 / 3 / 4   모드 전환",654,502,13,TEXT);
   label("드래그   카메라 회전",370,531,13,TEXT);label("휠   확대 / 축소",654,531,13,TEXT);label("R   시점 복원     B   비교 중 밀기",370,560,13,TEXT);label("O   결과 열기     P   캡처",654,560,13,TEXT);
   label("E   몸 설계     L   실험실 · 환경 시험, 적응 학습, 세대별 재생, CSV",370,606,12,MUTED);
