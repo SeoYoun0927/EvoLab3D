@@ -76,7 +76,12 @@ PVector designPoint(int index) {
   EvoCore.Vec v=designBody.design.position(index,designBody);
   if(designView==0)return new PVector(418+(float)v.x*115,310-(float)v.y*115);
   if(designView==1)return new PVector(418+(float)v.z*150,310-(float)v.y*115);
-  return new PVector(418+(float)(v.x*.82+v.z*.57)*115,310+(float)(-v.y+v.z*.27-v.x*.16)*115);
+  // Orthographic drawing in the simulation camera's right/down basis.
+  // Convert world +Y up to screen +Y down, without changing the body itself.
+  float cy=cos(DEFAULT_VIEW_YAW),sy=sin(DEFAULT_VIEW_YAW);
+  float cp=cos(DEFAULT_VIEW_PITCH),sp=sin(DEFAULT_VIEW_PITCH);
+  return new PVector(418+115*(sy*(float)v.x-cy*(float)v.z),
+    310+115*(sp*(cy*(float)v.x+sy*(float)v.z)-cp*(float)v.y));
 }
 void drawDesignDiagram() {
   String[] views={"측면  X·Y","정면  Z·Y","입체 도면"};for(int i=0;i<3;i++)tab(44+i*126,166,116,30,views[i],designView==i);

@@ -13,6 +13,7 @@ PFont uiFont, numberFont;
 final int BG = #0C1017, PANEL = #151C26, LINE = #293442;
 final int TEXT = #EAF0F6, MUTED = #A1ADBD, TEAL = #83E8C0, CORAL = #F2AE91;
 final int VIEW_X=284, VIEW_Y=148, VIEW_W=972, VIEW_H=394;
+final float DEFAULT_VIEW_YAW=-0.65f, DEFAULT_VIEW_PITCH=0.50f;
 int mode=0, speedIndex=0;
 int lastTime, toastUntil=0, lastGeneration=0;
 int appliedCursor=-1;

@@ -3,7 +3,7 @@
 class EvoScene {
   PGraphics canvas;
   PFont sceneFont;
-  float yaw = -0.65f, pitch = 0.50f, zoom = 1;
+  float yaw = DEFAULT_VIEW_YAW, pitch = DEFAULT_VIEW_PITCH, zoom = 1;
   boolean follow = true;
   final float unit = 110;
   float comparisonLane = 3.05f;
@@ -28,8 +28,8 @@ class EvoScene {
   }
 
   void resetCamera() {
-    yaw = -0.65f;
-    pitch = 0.50f;
+    yaw = DEFAULT_VIEW_YAW;
+    pitch = DEFAULT_VIEW_PITCH;
     zoom = 1;
     follow = true;
     focused = false;
