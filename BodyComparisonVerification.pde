@@ -43,6 +43,23 @@ void verifyBodyComparison(){
     bodyComparisonVerifyStage=3;bodyComparisonVerifyFrame=frameCount;
   }else if(bodyComparisonVerifyStage==3&&frameCount>bodyComparisonVerifyFrame+8){
     saveFrame(sketchPath("tools/qa-body-comparison-replay.png"));
-    openLab();labPage=3;bodyComparisonVerifyDone=true;
+    openLab();labPage=3;verifyClick(1100,760);
+    verifyCheck(bodyDetails&&bodyTraceA!=null&&bodyTraceB!=null,"body result detail opens diagnostic traces");
+    bodyComparisonVerifyStage=4;bodyComparisonVerifyFrame=frameCount;
+  }else if(bodyComparisonVerifyStage==4){
+    if(bodyTraceA.done&&bodyTraceB.done){
+      verifyCheck(bodyTraceA.matches&&bodyTraceB.matches,"diagnostic reconstruction matches saved final trials");
+      verifyClick(660,775);mouseReleased();
+      verifyCheck(Math.abs(bodyDiagnosticTime-bodyDiagnosticDuration()*.5)<.01,"diagnostic cursor shares same physical time across bodies");
+      bodyComparisonVerifyStage=5;bodyComparisonVerifyFrame=frameCount;
+    }
+  }else if(bodyComparisonVerifyStage==5&&frameCount>bodyComparisonVerifyFrame+8){
+    saveFrame(sketchPath("tools/qa-body-diagnostics-native.png"));
+    double expected=bodyDiagnosticTime;verifyClick(450,488);
+    verifyCheck(!labOpen&&mode==4&&paused&&Math.abs(replayElapsed-expected)<EvoCore.DT,"diagnostic cursor opens paused side by side replay at selected time");
+    EvoCore.Creature expectedA=compareA.evaluationConfig.creature(compareA.champion);
+    for(int i=0;i<Math.round(expected/EvoCore.DT);i++)expectedA.step();
+    verifyCheck(replay.center().distance(expectedA.center())<1e-9,"selected-time replay matches deterministic reference");
+    openLab();labPage=3;bodyDetails=true;bodyComparisonVerifyDone=true;
   }
 }

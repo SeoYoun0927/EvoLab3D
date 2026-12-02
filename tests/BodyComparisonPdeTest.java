@@ -40,6 +40,22 @@ public class BodyComparisonPdeTest {
         PGraphicsJava2D canvas=new PGraphicsJava2D();canvas.setParent(app);canvas.setSize(1280,840);app.g=canvas;
         canvas.beginDraw();app.drawLab();canvas.endDraw();canvas.save(args[0]);
         check(canvas.width==1280&&canvas.height==840,"Comparison page renders offscreen");
+        app.labOpen=true;app.mouseX=1100;app.mouseY=760;app.bodyComparisonMousePressed();
+        check(app.bodyDetails&&app.bodyTraceA!=null&&app.bodyTraceB!=null,"Overview opens real diagnostic traces");
+        while(!app.bodyTraceA.done||!app.bodyTraceB.done)app.tickBodyDiagnostics();
+        check(app.bodyTraceA.matches&&app.bodyTraceB.matches,"Diagnostic traces match restored notebook results");
+        app.mouseX=660;app.mouseY=775;app.bodyDetailsMousePressed();
+        check(app.labDrag==4&&app.bodyDiagnosticTime==app.bodyDiagnosticDuration()/2,"Shared scrubber selects the same time for both bodies");
+        canvas.beginDraw();app.drawLab();canvas.endDraw();canvas.save(args[0].replace(".png","-details.png"));
+        app.width=1024;app.height=720;app.updateUILayout();
+        app.mouseX=Math.round(830*app.uiScale+app.uiOffsetX);app.mouseY=Math.round(775*app.uiScale+app.uiOffsetY);app.labMouseDragged();
+        check(Math.abs(app.bodyDiagnosticTime/app.bodyDiagnosticDuration()-.75)<.003,"Scrubber respects scaled window coordinates");
+        app.width=1280;app.height=840;app.updateUILayout();app.labDrag=-1;
+        BodyAnalysis.Trace oldTrace=app.bodyTraceA;app.mouseX=280;app.mouseY=488;app.bodyDetailsMousePressed();
+        check(app.bodyComparisonSeed==2&&app.bodyTraceA!=oldTrace&&app.bodyDiagnosticTime==0,"Seed change invalidates cached traces and time");
+        while(!app.bodyTraceA.done||!app.bodyTraceB.done)app.tickBodyDiagnostics();
+        app.mouseX=1150;app.mouseY=168;app.bodyDetailsMousePressed();check(!app.bodyDetails,"Return from detail view preserves comparison page");
+        check(app.csvMetric(Double.NaN).isEmpty()&&app.csvMetric(2.5).equals("2.5"),"CSV uses blanks for unavailable metrics");
         System.out.println("BODY_COMPARISON_PDE_TEST_PASS checks="+checks);
     }
 }

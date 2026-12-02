@@ -42,3 +42,6 @@ fi
 
 "$EVO_JAVAC" -encoding UTF-8 -cp "$EVO_TEST_BUILD" -d "$EVO_TEST_BUILD" "$EVO_TEST_ROOT/tests/BodyComparisonTest.java"
 "$EVO_JAVA" -cp "$EVO_TEST_BUILD" BodyComparisonTest
+
+"$EVO_JAVAC" -encoding UTF-8 -cp "$EVO_TEST_BUILD" -d "$EVO_TEST_BUILD" "$EVO_TEST_ROOT/BodyAnalysis.java" "$EVO_TEST_ROOT/tests/BodyAnalysisTest.java"
+"$EVO_JAVA" -cp "$EVO_TEST_BUILD" BodyAnalysisTest

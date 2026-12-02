@@ -218,6 +218,7 @@ void labMousePressed() {
   } catch(Exception e){labStatus="설정을 적용할 수 없어요 · "+e.getMessage();}
 }
 void labMouseDragged() {
+  if(labPage==3&&bodyDetails&&labDrag==4){bodyDiagnosticTime=constrain((pointerX()-320)/680,0,1)*bodyDiagnosticDuration();return;}
   if(labDrag>=0&&labDrag<3) {
     float p=constrain((pointerX()-44)/560,0,1);
     if(labDrag==0)labLength=lerp(1.3,2.5,p);if(labDrag==1)labWidth=lerp(.7,1.5,p);if(labDrag==2)labHeight=lerp(.8,1.7,p);

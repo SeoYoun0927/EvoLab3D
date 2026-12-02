@@ -27,6 +27,7 @@ public class EvoCore {
     }
 
     public static class Node {
+        public double horizontalSpeed(){return Math.hypot(velocity.x,velocity.z);}
         public Vec p;
         public boolean foot;
         public double radius, inverseMass;

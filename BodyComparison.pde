@@ -14,7 +14,7 @@ void ensureBodyComparison(){
 void compareDesignedBody(){
   EvoCore.BodyPlan edited=comparisonBody(designBody);
   designOpen=false;designTest=null;designDrag=-1;
-  openLab();ensureBodyComparison();bodyCompareB=edited;labPage=3;
+  openLab();ensureBodyComparison();bodyCompareB=edited;labPage=3;bodyDetails=false;
   labStatus="편집한 몸을 B로 가져왔어요. A와 조건을 확인한 뒤 비교를 시작하세요.";
 }
 LabCore.Record bodyPairRecord(String group){
@@ -28,7 +28,7 @@ LabCore.Record bodyPairRecord(String group){
 void beginBodyComparison(){
   ensureBodyComparison();if(labBusy())return;
   startLabBatch(LabCore.bodyComparison(draftLabConfig(),bodyCompareA,bodyCompareB,labGenerations,trainingGoal));
-  bodyComparisonBatch=labBatch.id;bodyComparisonSeed=0;labPage=3;
+  bodyComparisonBatch=labBatch.id;bodyComparisonSeed=0;labPage=3;bodyDetails=false;
   labStatus="몸만 바꾸고 같은 초기 유전자·3개 시드·14초 평가·세대 수로 학습합니다.";
 }
 void drawBodyCard(EvoCore.BodyPlan plan,float x,String title,int tint){
@@ -43,6 +43,7 @@ void drawBodyCard(EvoCore.BodyPlan plan,float x,String title,int tint){
   noStroke();fill(tint);for(PVector p:points)circle(p.x,p.y,8);
 }
 void drawBodyComparison(){
+  if(bodyDetails){drawBodyDetails();return;}
   ensureBodyComparison();drawBodyCard(bodyCompareA,24,"A · 기준 몸",TEAL);drawBodyCard(bodyCompareB,648,"B · 비교할 몸",#91B5FF);
   action(44,405,268,32,"기본 4족으로",false,!labBusy());action(324,405,280,32,"현재 학습 몸을 A로",false,!labBusy());
   action(668,405,268,32,"현재 학습 몸을 B로",false,!labBusy());action(948,405,288,32,"B 몸 편집",false,!labBusy());
@@ -62,7 +63,8 @@ void drawBodyComparison(){
   bodySummaryRow(a,"A",694,TEAL);bodySummaryRow(b,"B",720,#91B5FF);
   for(int i=0;i<3;i++)tab(44+i*95,746,85,28,"시드 "+(i+1),bodyComparisonSeed==i);
   action(348,746,220,28,"선택한 시드 A/B 재생",false,LabCore.bodyComparable(bodyPairRecord("body-a"),bodyPairRecord("body-b")));
-  label("완료된 시드만 평균 · 몸/설정 변경 시 재실행",600,765,11,MUTED);
+  label("완료된 시드만 평균 · 변경 시 재실행",590,765,11,MUTED);
+  action(976,746,260,28,"결과 상세 · 보행 진단",false,a.count+b.count>0);
 }
 void bodySummaryRow(LabCore.BodySummary s,String name,float y,int tint){
   label(name,44,y,14,tint);
@@ -71,6 +73,11 @@ void bodySummaryRow(LabCore.BodySummary s,String name,float y,int tint){
 }
 void bodyComparisonMousePressed(){
   ensureBodyComparison();
+  if(bodyDetails){bodyDetailsMousePressed();return;}
+  if(hit(976,746,260,28)){
+    if(!new BodyAnalysis.Report(labRecords,bodyComparisonBatch).pairs.isEmpty()){bodyDetails=true;ensureBodyTraces();}
+    return;
+  }
   if(hit(1110,627,126,26)&&labBusy()&&labBatch.id.equals(bodyComparisonBatch)){labBatch.cancel();labStatus="몸 비교를 중단했어요. 완료된 시드의 결과는 기록에 남습니다.";return;}
   for(int i=0;i<3;i++)if(hit(44+i*95,746,85,28)){bodyComparisonSeed=i;return;}
   if(hit(348,746,220,28)){compareA=bodyPairRecord("body-a");compareB=bodyPairRecord("body-b");if(LabCore.bodyComparable(compareA,compareB))playPair();return;}

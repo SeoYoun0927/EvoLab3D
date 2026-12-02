@@ -186,13 +186,14 @@ String csvCell(String value) {return "\""+value.replace("\"","\"\"")+"\"";}
 void exportLab() {
   try {
     ArrayList<String> lines=new ArrayList<String>();
-    lines.add("id,label,kind,source_id,batch_id,group,seed,terrain,strategy,objective,balance,length,width,height,generations,duration_s,score,distance_m,tilt_rms_deg,fallen_s,effort_proxy,slip_m,finish_distance_m,goal_reached");
+    lines.add("id,label,kind,source_id,batch_id,group,seed,terrain,strategy,objective,balance,length,width,height,generations,duration_s,score,distance_m,tilt_rms_deg,fallen_s,effort_proxy,slip_m,finish_distance_m,goal_reached,mean_forward_speed_m_s,effort_proxy_per_m");
     for(LabCore.Record r:labRecords) {
       LabCore.Config c=r.config;EvoCore.Snapshot v=r.result;
-      lines.add(csvCell(r.id)+","+csvCell(r.label)+","+csvCell(r.kind)+","+csvCell(r.sourceId)+","+csvCell(r.batchId)+","+csvCell(r.group)+","+c.seed+","+terrainNames[c.terrain]+","+strategyName(c)+","+goalNames[c.objective]+","+c.balance+","+c.body.length+","+c.body.width+","+c.body.height+","+r.generations+","+(v.duration>0?v.duration:c.ticks()*EvoCore.DT)+","+v.score+","+v.distance+","+v.tilt+","+v.fallen+","+v.cost+","+v.slip+","+r.evaluationConfig.goalDistance+","+(r.kind.equals("goal")||v.outcome.equals("goal")));
+      lines.add(csvCell(r.id)+","+csvCell(r.label)+","+csvCell(r.kind)+","+csvCell(r.sourceId)+","+csvCell(r.batchId)+","+csvCell(r.group)+","+c.seed+","+terrainNames[c.terrain]+","+strategyName(c)+","+goalNames[c.objective]+","+c.balance+","+c.body.length+","+c.body.width+","+c.body.height+","+r.generations+","+(v.duration>0?v.duration:c.ticks()*EvoCore.DT)+","+v.score+","+v.distance+","+v.tilt+","+v.fallen+","+v.cost+","+v.slip+","+r.evaluationConfig.goalDistance+","+(r.kind.equals("goal")||v.outcome.equals("goal"))+","+csvMetric(BodyAnalysis.speed(v))+","+csvMetric(BodyAnalysis.costPerMetre(v)));
     }
     labLastExport=sketchPath("results/laboratory-"+System.currentTimeMillis()+".csv");
     saveStrings(labLastExport,lines.toArray(new String[0]));labStatus="CSV 저장 완료 · "+new File(labLastExport).getName();
   } catch(Exception e) {labStatus="내보내기 실패 · "+e.getMessage();}
 }
+String csvMetric(double value){return Double.isFinite(value)?Double.toString(value):"";}
 String strategyName(LabCore.Config c) {return !c.natural?"이전 보행":c.free?"자유 탐색":"4박 보행";}

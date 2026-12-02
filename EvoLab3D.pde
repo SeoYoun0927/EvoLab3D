@@ -15,6 +15,7 @@ final int TEXT = #EAF0F6, MUTED = #A1ADBD, TEAL = #83E8C0, CORAL = #F2AE91;
 final int VIEW_X=284, VIEW_Y=148, VIEW_W=972, VIEW_H=394;
 int mode=0, speedIndex=0;
 int lastTime, toastUntil=0, lastGeneration=0;
+int appliedCursor=-1;
 float accumulator=0;
 double replayElapsed=0;
 int[] speeds={1,4,12};
@@ -72,6 +73,7 @@ void draw() {
   int now=millis();
   float wallTime=min((now-lastTime)/1000.0f,0.10f); lastTime=now;
   tickLab();
+  tickBodyDiagnostics();
   if(designOpen)tickDesigner(wallTime);
   if(!paused && !helpOpen && !labOpen && !designOpen) {
     tickGoalRepeat(wallTime);
@@ -112,7 +114,8 @@ void draw() {
   if(helpOpen) drawHelp();
   }
   popMatrix();
-  if(interactiveHover) cursor(HAND); else cursor(ARROW);
+  int desiredCursor=interactiveHover?HAND:ARROW;
+  if(desiredCursor!=appliedCursor){cursor(desiredCursor);appliedCursor=desiredCursor;}
   if(verifyRequested) verifyAfterFrame();
   String capture=System.getProperty("evolab.capture");
   if(capture!=null && frameCount==150) saveFrame(capture);
