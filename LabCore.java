@@ -14,7 +14,7 @@ public class LabCore {
         }
         public Config(EvoCore.BodyPlan body,int terrain,long seed,boolean balance,boolean natural,boolean free,int objective,double goalDistance) {
             EvoCore.validateGoal(goalDistance);this.goalDistance=goalDistance;
-            if(body==null||terrain<0||terrain>2||objective<0||objective>2||(!natural&&(free||objective!=0)))
+            if(body==null||terrain<0||terrain>2||objective<0||objective>EvoCore.ROUTE_OBJECTIVE||(!natural&&(free||objective!=0)))
                 throw new IllegalArgumentException("Invalid experiment settings");
             if(!Double.isFinite(body.length)||!Double.isFinite(body.width)||!Double.isFinite(body.height)
                 ||body.length<1.3-1e-6||body.length>2.5+1e-6||body.width<.7-1e-6||body.width>1.5+1e-6||body.height<.8-1e-6||body.height>1.7+1e-6)

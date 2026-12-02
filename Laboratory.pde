@@ -2,7 +2,7 @@
 boolean labOpen=false;
 int labPage=0, labSelected=-1, labListOffset=0, labTimeline=0, labDrag=-1;
 boolean labFree=false, labBalance=true;
-int labGoal=0, labTerrain=0, labTargetTerrain=1, labGenerations=12;
+int labGoal=EvoCore.ROUTE_OBJECTIVE, labTerrain=0, labTargetTerrain=1, labGenerations=12;
 float labLength=1.8, labWidth=1.05, labHeight=1.15;
 long labSeed=20261118L;
 String labStatus="조건을 정하고 비교할 질문을 선택하세요.", labLastExport="";
@@ -18,7 +18,7 @@ EvoCore.Snapshot timelineOverride=null;
 ArrayList<EvoCore.Snapshot> importedSnapshots=new ArrayList<EvoCore.Snapshot>();
 ArrayList<EvoCore.Snapshot> importedAttempts=new ArrayList<EvoCore.Snapshot>();
 String[] terrainNames={"평지","경사","언덕"};
-String[] goalNames={"멀리 걷기","안정성","동작 효율"};
+String[] goalNames={"멀리 걷기","안정성","동작 효율","직선 · 빠른 골인"};
 
 String labId() {return "run-"+System.currentTimeMillis()+"-"+System.nanoTime();}
 LabCore.Config activeLabConfig() {
@@ -134,7 +134,7 @@ JSONObject snapshotJSON(EvoCore.Snapshot s) {
 }
 EvoCore.Snapshot readSnapshot(JSONObject o) {
   String outcome=o.getString("outcome","");
-  if(!java.util.Arrays.asList("","goal","stalled","fallen","failed","timeout").contains(outcome))throw new RuntimeException("잘못된 시도 종료 사유");
+  if(!java.util.Arrays.asList("","goal","stalled","fallen","failed","timeout","offroute").contains(outcome))throw new RuntimeException("잘못된 시도 종료 사유");
   double finish=o.getDouble("finishDistance",0);EvoCore.validateGoal(finish);
   int g=o.getInt("generation");if(g<0||g>100000)throw new RuntimeException("잘못된 세대 번호");
   return new EvoCore.Snapshot(g,readGenome(o.getJSONArray("genome")),bounded(o.getDouble("score"),-100000,100000),bounded(o.getDouble("distance"),-10000,10000),

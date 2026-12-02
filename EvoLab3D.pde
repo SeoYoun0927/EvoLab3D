@@ -24,7 +24,7 @@ boolean importedResult=false;
 boolean balanceEnabled=true;
 boolean naturalGait=true;
 boolean freeGait=false;
-int objective=0;
+int objective=EvoCore.ROUTE_OBJECTIVE;
 double trainingGoal=5,importedFinish=0,importedReplayDuration=0;
 boolean goalNotified=false,importedGoalReached=false;
 boolean autoRepeat=true;
@@ -247,7 +247,7 @@ void loadResult(File selected) {
     boolean nextNatural=experiment?data.getBoolean("naturalGait"):"evolab3d-result-v3".equals(format);
     boolean nextFree=experiment?data.getBoolean("freeGait"):false;
     int nextObjective=experiment?data.getInt("objective"):0;
-    if(nextObjective<0||nextObjective>2||(!nextNatural&&(nextFree||nextObjective!=0))) throw new RuntimeException("실험 설정이 올바르지 않습니다.");
+    if(nextObjective<0||nextObjective>EvoCore.ROUTE_OBJECTIVE||(!nextNatural&&(nextFree||nextObjective!=0))) throw new RuntimeException("실험 설정이 올바르지 않습니다.");
     ArrayList<EvoCore.Snapshot> nextSnapshots=experiment?readSnapshots(data.getJSONArray("snapshots")):new ArrayList<EvoCore.Snapshot>();
     ArrayList<EvoCore.Snapshot> nextAttempts=data.hasKey("recentAttempts")?readSnapshots(data.getJSONArray("recentAttempts")):new ArrayList<EvoCore.Snapshot>(nextSnapshots);
     if(nextReached&&(nextSnapshots.isEmpty()||nextSnapshots.get(nextSnapshots.size()-1).duration<=0))throw new RuntimeException("골인 시간 기록이 없습니다.");

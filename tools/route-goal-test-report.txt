@@ -1,0 +1,11 @@
+ROUTE seed=20261118 goal=1m generation=1 time=5.308s rms=0.0723m max=0.1600m score=101.737
+ROUTE seed=20261118 goal=5m generation=1 time=23.200s rms=0.1350m max=0.2798m score=102.984
+ROUTE seed=20261118 goal=10m generation=1 time=46.242s rms=0.1700m max=0.3220m score=98.249
+ROUTE seed=20261215 goal=1m generation=1 time=4.767s rms=0.0656m max=0.1666m score=101.812
+ROUTE seed=20261215 goal=5m generation=1 time=23.550s rms=0.0896m max=0.2018m score=108.875
+ROUTE seed=20261215 goal=10m generation=1 time=50.958s rms=0.1119m max=0.3427m score=111.760
+ROUTE seed=20261312 goal=1m generation=1 time=4.575s rms=0.0397m max=0.1362m score=102.375
+ROUTE seed=20261312 goal=5m generation=1 time=24.558s rms=0.1962m max=0.3912m score=95.358
+ROUTE seed=20261312 goal=10m generation=1 time=52.508s rms=0.1438m max=0.2847m score=104.633
+ROUTE_GOAL_TEST_PASS checks=90
+7340198ae09f098a21b470d22535dac0d4145a9d4505ea8a86e76f165c14863b

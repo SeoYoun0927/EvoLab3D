@@ -4,6 +4,7 @@
     "HSB color helper restores RGB style",
     "noise ground material remains stable at fixed world coordinates",
     "default learning target is five metres",
+    "default objective follows the invisible route quickly",
     "startup enters body design before simulation",
     "startup default has exactly 4 basic muscles",
     "startup enables passive joint limits",
@@ -203,8 +204,13 @@
     "contact timeline uses measured raster image",
     "contact image is cached between cursor redraws",
     "diagnostic cursor opens paused side by side replay at selected time",
-    "selected-time replay matches deterministic reference"
+    "selected-time replay matches deterministic reference",
+    "native route training reaches a valid five metre finish",
+    "route finish creates a real result file",
+    "route objective imports from actual result file",
+    "route result replays identical finish time and score",
+    "route replay preserves whole-path error"
   ],
-  "checkCount": 204,
+  "checkCount": 210,
   "passed": true
 }

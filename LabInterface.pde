@@ -22,8 +22,8 @@ void drawLabDesign() {
   tab(44,196,258,40,"4박 보행 · 기준 모델",!labFree);tab(314,196,290,40,"자유 탐색 · 다리 순서도 진화",labFree);
   label(labFree?"다리별 타이밍·보폭·발 높이를 독립적으로 탐색합니다.":"정해진 발 순서를 유지하며 속도와 보폭을 다듬습니다.",44,260,13,MUTED);
   label("평가 목표",44,299,14,TEXT);
-  for(int i=0;i<3;i++)tab(44+i*188,315,180,36,goalNames[i],labGoal==i);
-  String[] explanations={"전진 거리에 보상을 주고 미끄러짐·흔들림·넘어짐을 감점합니다.","기울기·접지 부족·넘어짐의 감점을 높여 안정적인 이동을 찾습니다.","근육 목표 길이의 급격한 변화를 더 크게 감점합니다. 실제 에너지 단위는 아닙니다."};
+  for(int i=0;i<4;i++)tab(44+i*142,315,134,36,goalNames[i],labGoal==i);
+  String[] explanations={"전진 거리에 보상을 주고 미끄러짐·흔들림·넘어짐을 감점합니다.","기울기·접지 부족·넘어짐의 감점을 높여 안정적인 이동을 찾습니다.","근육 목표 길이의 급격한 변화를 더 크게 감점합니다. 실제 에너지 단위는 아닙니다.","출발~골 중심선의 누적 이탈과 시간을 줄입니다. 선은 보이지 않습니다."};
   label(fitLab(explanations[labGoal],560,12),44,375,12,MUTED);
   label("학습 지형",44,408,14,TEXT);
   for(int i=0;i<3;i++)tab(44+i*188,423,180,36,terrainNames[i],labTerrain==i);
@@ -180,8 +180,8 @@ void labMousePressed() {
   if(labPage==0) {
     if(hit(1144,263,42,24)){trainingGoal=max(1,(float)trainingGoal-1);return;}if(hit(1194,263,42,24)){trainingGoal=min(20,(float)trainingGoal+1);return;}
     if(hit(44,196,258,40)){labFree=false;return;}if(hit(314,196,290,40)){labFree=true;return;}
+    for(int i=0;i<4;i++)if(hit(44+i*142,315,134,36)){labGoal=i;return;}
     for(int i=0;i<3;i++) {
-      if(hit(44+i*188,315,180,36)){labGoal=i;return;}
       if(hit(44+i*188,423,180,36)){labTerrain=i;return;}
       if(hit(820+i*142,224,132,34)){labGenerations=new int[]{5,12,24}[i];return;}
       if(hit(39,560+i*66,570,34)){labDrag=i;labMouseDragged();return;}

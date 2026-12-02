@@ -81,6 +81,12 @@ void drawViewportLabels(EvoCore.Creature c) {
     hint(501,198,430,24,"3회 연속 골인 + 넘어짐 0초 + 몸통 기울기 RMS 8° 이하. 불안정한 골인이나 시간 초과 시 횟수 초기화. 반복 ON일 때 다음 목표로 진행합니다.");
   }
   button(1154,164,86,29,"시점 복원",false);hint(1154,164,86,29,"카메라 회전·확대와 따라가기를 기본값으로 되돌립니다.  [R]");
+  if(c.objective==EvoCore.ROUTE_OBJECTIVE){
+    fill(BG,220);rect(501,228,430,43,7);
+    label("중심선 이탈  "+nf((float)Math.abs(c.routeError()),1,2)+"m   ·   누적 RMS  "+nf((float)c.routeRms(),1,2)+"m",513,245,11,TEAL);
+    label("최대 "+nf((float)c.routeMaxError(),1,2)+"m   ·   소요 "+nf((float)c.time,1,1)+"초"+(c.routeMaxError()>EvoCore.ROUTE_MAX_ERROR?" · 경로 이탈":""),513,262,11,c.routeMaxError()>EvoCore.ROUTE_MAX_ERROR?CORAL:MUTED);
+    hint(501,228,430,43,"몸통 중심 기준: 전체 경로 최대 이탈 0.50m, RMS 0.25m, 골인 순간 0.35m 이내. 유효 골인 중 빠른 도착을 선택합니다. 선은 평가용이며 몸을 강제로 옮기지 않습니다.");
+  }
   label("드래그로 회전  ·  휠로 확대",302,526,11,MUTED);
   if(c.failed) badge(622,491,296,29,"개체 평가 종료 · 다음 실험을 기다리는 중",BG,CORAL);
 }
@@ -130,7 +136,7 @@ void drawMetrics(EvoCore.Creature c) {
     return;
   }
   boolean hasRecord=importedResult||evolution.completedGenerations>0;double record=timelineOverride!=null?timelineOverride.score:importedResult?importedScore:evolution.bestScore;
-  metric(284,614,314,timelineOverride==null?(activeFinishDistance()>0?"선택 개체 점수":"역대 최고 점수"):"선택 세대 점수",hasRecord?nf((float)record,1,2):"평가 중",naturalGait?goalNames[objective]+" · 미끄러짐·흔들림·접지 반영":"거리 · 동작 비용 · 이탈 · 안정성",TEAL);
+  metric(284,614,314,timelineOverride==null?(activeFinishDistance()>0?"선택 개체 점수":"역대 최고 점수"):"선택 세대 점수",hasRecord?nf((float)record,1,2):"평가 중",objective==EvoCore.ROUTE_OBJECTIVE?"중심선 누적 이탈 · 도착 시간 · 안정성":naturalGait?goalNames[objective]+" · 미끄러짐·흔들림·접지 반영":"거리 · 동작 비용 · 이탈 · 안정성",TEAL);
   metric(613,614,314,"현재 전진 거리",nf((float)(activeFinishDistance()>0?c.goalProgress():c.distance),1,2)+" m",activeFinishDistance()>0?"출발선 기준 몸통 중심의 이동":"현재 표시 개체 / 안정화 이후 측정",TEXT);
   int count=importedResult?importedBest.size():evolution.completedGenerations;
   if(activeFinishDistance()>0)metric(942,614,314,c.arrived?"골인 완료":"골인까지 남은 거리",nf((float)Math.max(0,activeFinishDistance()-c.goalProgress()),1,2)+" m","목표 "+nf((float)activeFinishDistance(),1,0)+"m · "+count+"세대 평가 · "+(mode==0?"관찰 개체 표시":"기록 재생"),TEAL);
@@ -183,6 +189,7 @@ String terminationLabel(String reason){
   if(reason.equals("fallen"))return "넘어짐 지속";
   if(reason.equals("failed"))return "모든 개체 평가 실패";
   if(reason.equals("timeout"))return "제한 시간 도달";
+  if(reason.equals("offroute"))return "중심 경로 이탈";
   return "평가 전";
 }
 void drawRecentStats(){

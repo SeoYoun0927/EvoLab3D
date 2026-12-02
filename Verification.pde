@@ -13,6 +13,8 @@ void verifyBeforeFrame() {
       verifyCheck(originalColor==color(100,150,200),"HSB color helper restores RGB style");
       verifyCheck(groundMaterialColor(2,1)==groundMaterialColor(2,1),"noise ground material remains stable at fixed world coordinates");
       verifyCheck(trainingGoal==5&&evolution.goalDistance==5,"default learning target is five metres");
+      verifyCheck(objective==EvoCore.ROUTE_OBJECTIVE&&labGoal==EvoCore.ROUTE_OBJECTIVE,"default objective follows the invisible route quickly");
+      objective=0; // Keep historical controller regressions on their saved objective.
       trainingGoal=0; // Existing timed comparison regressions run separately from goal trials.
       verifyCheck(designOpen&&evolution.elapsed==0,"startup enters body design before simulation");
       {
@@ -32,7 +34,7 @@ void verifyBeforeFrame() {
       verifyClick(1040,775);verifyCheck(!designOpen,"single startup action starts the displayed body");int muscles=0;for(EvoCore.Link link:evolution.population[0].links)if(link.muscle)muscles++;
       verifyCheck(muscles==4,"default start simulates exactly 4 active muscles");
     }
-    if(frameCount>=320){if(goalVerifyDone)verifyBodyComparison();else if(bodyVerifyDone)verifyGoalTraining();else if(labVerifyDone)verifyBodyDesigner();else verifyLaboratory();}
+    if(frameCount>=320){if(bodyComparisonVerifyDone)verifyRouteGoal();else if(goalVerifyDone)verifyBodyComparison();else if(bodyVerifyDone)verifyGoalTraining();else if(labVerifyDone)verifyBodyDesigner();else verifyLaboratory();}
     if(frameCount==5) {
       paused=true;
       while(evolution.completedGenerations<12) evolution.step();
@@ -179,7 +181,7 @@ void verifyAfterFrame() {
   if(frameCount==310) {
     saveFrame(sketchPath("preview.png"));
   }
-  if(labVerifyDone&&bodyVerifyDone&&goalVerifyDone&&bodyComparisonVerifyDone) {
+  if(labVerifyDone&&bodyVerifyDone&&goalVerifyDone&&bodyComparisonVerifyDone&&routeVerifyDone) {
     JSONObject report=new JSONObject();report.setBoolean("passed",true);
     JSONArray checks=new JSONArray();
     for(String check:verificationChecks) checks.append(check);

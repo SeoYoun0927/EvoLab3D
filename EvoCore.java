@@ -14,6 +14,9 @@ public class EvoCore {
     public static final double DT = 1.0 / 120.0;
     public static final int GENE_COUNT = 13;
     public static final int POPULATION = 24;
+    public static final int ROUTE_OBJECTIVE = 3;
+    // Body-centre tolerances around the invisible start-to-goal line (metres).
+    public static final double ROUTE_MAX_ERROR = .50, ROUTE_RMS_ERROR = .25, ROUTE_FINISH_ERROR = .35;
     private static final double TAU = Math.PI * 2.0;
 
     public static class Vec {
@@ -192,6 +195,14 @@ public class EvoCore {
         private int ticks;
         private double finishDistance,originX,originZ;
         public boolean arrived;
+        private double routeError,routeSquaredTime,routeAbsoluteTime,routeMaxError;
+
+        public double routeError(){return routeError;}
+        public double routeRms(){return Math.sqrt(routeSquaredTime/Math.max(DT,time));}
+        public double routeMaxError(){return routeMaxError;}
+        public boolean routeQualified(){
+            return Math.abs(routeError)<=ROUTE_FINISH_ERROR&&routeRms()<=ROUTE_RMS_ERROR&&routeMaxError<=ROUTE_MAX_ERROR;
+        }
 
         public Creature withGoal(double metres) {
             validateGoal(metres);
@@ -223,7 +234,7 @@ public class EvoCore {
             this(genome,plan,terrain,balanceEnabled,naturalGait,false,0);
         }
         public Creature(Genome genome,BodyPlan plan,Terrain terrain,boolean balanceEnabled,boolean naturalGait,boolean freeGait,int objective) {
-            if(objective<0||objective>2||(!naturalGait&&(freeGait||objective!=0))) throw new IllegalArgumentException("Unsupported controller settings");
+            if(objective<0||objective>ROUTE_OBJECTIVE||(!naturalGait&&(freeGait||objective!=0))) throw new IllegalArgumentException("Unsupported controller settings");
             this.freeGait=freeGait;this.objective=objective;
             if(plan.design!=null&&!naturalGait)throw new IllegalArgumentException("Designed bodies need the current controller");
             plan.validate();
@@ -297,6 +308,7 @@ public class EvoCore {
                     if(h.area>=1e-8)hingeLimits.add(h);
                 }
             }
+            originX=center().x;originZ=center().z;
         }
 
         private void add(ArrayList<Link> list,int a,int b,boolean muscle,boolean visible) {
@@ -348,6 +360,12 @@ public class EvoCore {
                         || Math.abs(n.p.z)>100 || n.p.y>30 || n.p.y< -10) failed=true;
             }
             Vec c=center();
+            // Sample the whole route from the original start, including settling.
+            // Returning to the line cannot erase an earlier excursion.
+            routeError=c.z-originZ;
+            routeAbsoluteTime+=Math.abs(routeError)*DT;
+            routeSquaredTime+=routeError*routeError*DT;
+            routeMaxError=Math.max(routeMaxError,Math.abs(routeError));
             if (!scored && time>=.8) { startX=c.x; startZ=c.z; scored=true; }
             if (scored) {
                 tiltSquaredTime+=(pitch*pitch+roll*roll)*DT;
@@ -368,6 +386,7 @@ public class EvoCore {
             }
             measuredPitch=pitch;measuredRoll=roll;
             arrived=finishDistance>0&&time>=1.4&&!failed&&c.x>=goalX()&&Math.abs(c.z-originZ)<=1.55
+                &&(objective!=ROUTE_OBJECTIVE||routeQualified())
                 &&c.y-terrain.height(c.x,c.z)>=plan.height*.55&&contactCount>=2
                 &&Math.abs(pitch)<.6&&Math.abs(roll)<.6;
         }
@@ -552,11 +571,18 @@ public class EvoCore {
         }
 
         public double score() {
-            if (failed) return -50;
+            if (failed) return objective==ROUTE_OBJECTIVE?-100000:-50;
             double base=distance-.015*energy-.12*Math.abs(lateralDrift)-.55*fallenSeconds;
             if(!naturalGait) return base;
             double smooth=.65*footSlip+.6*tiltSquaredTime+.15*verticalMotion
                     +.015*angularMotion+1.5*unsupportedSeconds+2*fallenSeconds;
+            if(objective==ROUTE_OBJECTIVE) {
+                double progress=finishDistance>0?Math.min(finishDistance,goalProgress()):goalProgress();
+                // Time and cumulative cross-track error penalize waiting and detours.
+                // Progress keeps incomplete attempts learnable; only valid finishes earn the bonus.
+                return Math.max(-99999,4*progress-.12*time-3*routeAbsoluteTime-6*routeSquaredTime
+                    -2*routeMaxError-.015*energy-smooth+(arrived?100:0));
+            }
             if(objective==1) return .6*distance-.015*energy-.25*Math.abs(lateralDrift)
                     -1.3*footSlip-2.4*tiltSquaredTime-.4*verticalMotion-.04*angularMotion
                     -3*unsupportedSeconds-5*fallenSeconds;
@@ -687,15 +713,17 @@ public class EvoCore {
         }
         private String earlyTermination(){
             if(goalDistance<=0)return "";
-            boolean allDone=true,allFailed=true,anyStalled=false;
+            boolean allDone=true,allFailed=true,anyStalled=false,anyOffRoute=false;
             for(int i=0;i<POPULATION;i++){
                 Creature c=population[i];Vec center=c.center();
                 String reason=watches[i].update(elapsed,c.goalProgress(),center.y-terrain.height(center.x,center.z)<plan.height*.45,c.failed);
+                if(objective==ROUTE_OBJECTIVE&&elapsed>=12&&!c.failed&&c.routeMaxError()>ROUTE_MAX_ERROR)reason="offroute";
                 if(reason.length()==0)allDone=false;
                 if(!reason.equals("failed"))allFailed=false;
                 if(reason.equals("stalled"))anyStalled=true;
+                if(reason.equals("offroute"))anyOffRoute=true;
             }
-            return !allDone?"":allFailed?"failed":anyStalled?"stalled":"fallen";
+            return !allDone?"":allFailed?"failed":anyOffRoute?"offroute":anyStalled?"stalled":"fallen";
         }
 
         private Genome nearAncestor(Genome ancestor) {
