@@ -15,7 +15,7 @@ void openDesigner(boolean startup) {
   archiveCurrent();designStartup=startup;designReturnLab=labOpen;
   designBody=body.copy();if(startup||designBody.design==null)designBody.design=BodyDesign.standard(designBody);
   designUndo.clear();designPage=0;designView=2;designJoint=0;designOther=8;designEndpoint=0;designLink=-1;designList=0;designDrag=-1;
-  designTest=null;designOpen=true;rotating=false;sliderDrag=-1;
+  designTest=null;designOpen=true;rotating=false;
   designStatus="기본 4족의 12개 관절을 편집합니다. 관절 수와 몸통·무릎·발 역할은 유지돼요.";
   if(designScene==null)designScene=new EvoScene(788,478);
   designScene.resetCamera();
@@ -54,7 +54,7 @@ void drawDesigner() {
   label("BODY STUDIO  /  01",24,29,11,TEAL);label("움직임을 배우기 전에, 몸부터 설계하세요",24,65,25,TEXT);
   button(684,28,112,34,"저장 설계 열기",false);
   action(804,28,88,34,"되돌리기",false,!designUndo.isEmpty());button(900,28,112,34,"기본 몸 복원",false);
-  action(1020,28,112,34,"설계 저장",false,designProblem().isEmpty());button(1140,28,116,34,designStartup?"기본 몸 시작":"취소 · 돌아가기",false);
+  action(1020,28,112,34,"설계 저장",false,designProblem().isEmpty());if(!designStartup)button(1140,28,116,34,"취소 · 돌아가기",false);
   String[] steps={"01  관절 배치","02  뼈 연결","03  근육 설정","04  자세 시험"};
   for(int i=0;i<4;i++)tab(24+i*200,98,188,36,steps[i],designPage==i);
   panel(24,148,788,478);panel(832,98,424,642);
@@ -62,11 +62,13 @@ void drawDesigner() {
   if(designPage==0)drawDesignJointControls();else if(designPage==1||designPage==2)drawDesignLinkControls();else drawDesignTestControls();
   if(designPage==1||designPage==2)drawDesignConnectionList();else {
     panel(24,642,788,146);label(designPage==0?"설계 방법":"시험에서 확인할 것",44,672,15,TEXT);
+    drawFinishChoice(580,650,trainingGoal);
     label(designPage==0?"도면의 점이나 오른쪽 버튼으로 관절을 선택하세요.":"기울기와 넘어진 시간, 실제 접지 발 수를 함께 확인하세요.",44,702,13,MUTED);
     label(designPage==0?"측면·정면에서는 점을 드래그하고, 세 좌표는 슬라이더로 조절합니다.":"자세 시험은 평지에서 진행하며, 학습과 실험실은 선택한 지형을 사용합니다.",44,727,13,MUTED);
     label(designPage==0?"뼈는 길이를 유지하고, 근육은 두 지점 사이의 목표 길이를 바꿉니다.":"몸이 서 있어도 보행에 유리하다는 뜻은 아닙니다. 학습 후 환경 시험으로 비교하세요.",44,756,12,TEAL);
   }
-  action(832,754,424,44,"이 몸으로 학습 시작  →",true,designProblem().isEmpty()&&!labBusy());
+  action(832,754,140,44,"몸 A/B 비교",false,designProblem().isEmpty()&&!labBusy());
+  action(984,754,272,44,nf((float)trainingGoal,1,0)+"m 골인까지 학습 시작  →",true,designProblem().isEmpty()&&!labBusy());
   if(labBusy())label("진행 중인 실험실 비교를 마친 뒤 시작할 수 있어요.",852,728,11,CORAL);
   String problem=designProblem();label(fitLab(problem.isEmpty()?designStatus:problem,1232,12),24,824,12,problem.isEmpty()?TEAL:CORAL);
 }
@@ -190,12 +192,14 @@ void connectDesignJoints() {
   designStatus="연결을 반영했어요. 자세 시험에서 실제 움직임을 확인하세요.";
 }
 void designerMousePressed() {
+  if(designPage==0||designPage==3){if(hit(684,650,42,24)){trainingGoal=max(1,(float)trainingGoal-1);return;}if(hit(734,650,42,24)){trainingGoal=min(20,(float)trainingGoal+1);return;}}
   if(hit(684,28,112,34)){rememberDesign();loadBodyDraft();designLink=-1;designList=0;return;}
   if(hit(804,28,88,34)){undoDesign();return;}
   if(hit(900,28,112,34)){rememberDesign();designBody.design=BodyDesign.standard(designBody);designLink=-1;designStatus="기본 4족 연결로 복원했어요. 되돌리기로 이전 설계를 복구할 수 있습니다.";return;}
   if(hit(1020,28,112,34)){saveBodyDraft();return;}
-  if(hit(1140,28,116,34)){closeDesigner();return;}
-  if(hit(832,754,424,44)){if(!labBusy())startDesignedExperiment();return;}
+  if(!designStartup&&hit(1140,28,116,34)){closeDesigner();return;}
+  if(hit(832,754,140,44)){if(!labBusy()&&designProblem().isEmpty())compareDesignedBody();return;}
+  if(hit(984,754,272,44)){if(!labBusy())startDesignedExperiment();return;}
   for(int i=0;i<4;i++)if(hit(24+i*200,98,188,36)){designPage=i;designLink=-1;designList=0;return;}
   if(designPage<3){
     for(int i=0;i<3;i++)if(hit(44+i*126,166,116,30)){designView=i;return;}

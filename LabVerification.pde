@@ -4,7 +4,7 @@ int labVerifyStage=0,labVerifyFrame=0;
 LabCore.Record labVerifySource;
 void verifyLaboratory() {
   if(labVerifyStage==0) {
-    verifyClick(750,40);verifyCheck(labOpen,"laboratory header opens");
+    verifyClick(1050,40);verifyCheck(labOpen,"laboratory header opens");
     verifyClick(400,215);verifyClick(300,330);verifyClick(604,708);
     verifyCheck(labFree&&labGoal==1&&labHeight>1.69,"laboratory draft controls");
     verifyCheck(!freeGait&&objective==0,"draft preserves running experiment");

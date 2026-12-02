@@ -1,0 +1,56 @@
+{
+  "format": "evolab3d-result-v6",
+  "controller": "experiment-walk-v1",
+  "naturalGait": true, "freeGait": false, "objective": 0,
+  "finishDistance": 5.0, "goalReached": true,
+  "bodyDesign": {"format":"body-design-v3","jointLimits":true,"mechanicsVersion":3,"joints":[
+    [0.5,0.0,-0.5],
+    [0.5,0.0,0.5],
+    [-0.5,0.0,-0.5],
+    [-0.5,0.0,0.5],
+    [0.30833333333333335,-0.49,-0.5571428571428572],
+    [0.30833333333333335,-0.49,0.5571428571428572],
+    [-0.6916666666666667,-0.49,-0.5571428571428572],
+    [-0.6916666666666667,-0.49,0.5571428571428572],
+    [0.4361111111111111,-1.0,-0.6142857142857143],
+    [0.4361111111111111,-1.0,0.6142857142857143],
+    [-0.5638888888888889,-1.0,-0.6142857142857143],
+    [-0.5638888888888889,-1.0,0.6142857142857143]
+  ],"connections":[
+    {"a":0,"b":1,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":0,"b":2,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":0,"b":3,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":1,"b":2,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":1,"b":3,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":2,"b":3,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":0,"b":4,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":4,"b":8,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":0,"b":8,"muscle":true,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":1,"b":5,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":5,"b":9,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":1,"b":9,"muscle":true,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":2,"b":6,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":6,"b":10,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":2,"b":10,"muscle":true,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":3,"b":7,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":7,"b":11,"muscle":false,"contraction":0.35,"extension":0.25,"strength":1.0},
+    {"a":3,"b":11,"muscle":true,"contraction":0.35,"extension":0.25,"strength":1.0}
+  ]},
+  "snapshots": [
+    {"duration":23.2,"generation":1,"score":1.4400750079276685,"distance":5.00044896797661,"tilt":2.2623558375473185,"fallen":0.0,"cost":8.498491762795723,"slip":1.6184980539533471,
+  "genome": [0.9911748554110547, 0.5153744040781209, 0.8964664138655667, 0.6448283256257642, 0.07535889766784876, 0.2793122418259226, 0.6608141702594215, 0.24832851415312862, 0.07674269677766676, 0.6271646820687237, 0.795221901116306, 0.5105002991923975, 0.6451830752965274]
+    }
+  ],
+  "balanceEnabled": true,
+  "description": "Actual default-seed training to a 5m finish line; arrival replay verified. Simplified 3D particle physics.",
+  "seed": 20261118,
+  "terrain": 0,
+  "length": 1.8,
+  "width": 1.05,
+  "height": 1.15,
+  "bestScore": 1.4400750079276685,
+  "champion": [0.9911748554110547, 0.5153744040781209, 0.8964664138655667, 0.6448283256257642, 0.07535889766784876, 0.2793122418259226, 0.6608141702594215, 0.24832851415312862, 0.07674269677766676, 0.6271646820687237, 0.795221901116306, 0.5105002991923975, 0.6451830752965274],
+  "baseline": [0.28, 0.0, 0.5, 0.5, 0.0, 0.28, 0.28, 0.28, 0.28, 0.4, 0.4, 0.4, 0.4],
+  "bestHistory": [1.4400750079276685],
+  "meanHistory": [2.3290886337275283]
+}

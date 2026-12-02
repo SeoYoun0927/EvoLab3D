@@ -189,6 +189,18 @@ public class EvoCore {
         private double startX,startZ;
         private boolean scored;
         private int ticks;
+        private double finishDistance,originX,originZ;
+        public boolean arrived;
+
+        public Creature withGoal(double metres) {
+            validateGoal(metres);
+            if(ticks!=0)throw new IllegalStateException("Set finish line before starting");
+            finishDistance=metres;originX=center().x;originZ=center().z;return this;
+        }
+        public double goalDistance(){return finishDistance;}
+        public double goalX(){return originX+finishDistance;}
+        public double goalZ(){return originZ;}
+        public double goalProgress(){return center().x-originX;}
 
         // Three-argument construction retains the original open-loop controller.
         public Creature(Genome genome,BodyPlan plan,Terrain terrain) {
@@ -295,7 +307,7 @@ public class EvoCore {
         }
 
         public void step() {
-            if (failed) return;
+            if (failed||arrived) return;
             ticks++; time=ticks*DT;
             senseBalance();
             updateTargets();
@@ -345,6 +357,9 @@ public class EvoCore {
                 if (c.y-terrain.height(c.x,c.z)<plan.height*.45) fallenSeconds+=DT;
             }
             measuredPitch=pitch;measuredRoll=roll;
+            arrived=finishDistance>0&&time>=1.4&&!failed&&c.x>=goalX()&&Math.abs(c.z-originZ)<=1.55
+                &&c.y-terrain.height(c.x,c.z)>=plan.height*.55&&contactCount>=2
+                &&Math.abs(pitch)<.6&&Math.abs(roll)<.6;
         }
 
         private static double clamp(double value,double limit) {
@@ -547,12 +562,54 @@ public class EvoCore {
         public final int generation;
         public final Genome genome;
         public final double score,distance,tilt,fallen,cost,slip;
+        public final double duration;
+        public final String outcome;
+        public final double finishDistance;
         public Snapshot(int generation,Creature c) {
-            this(generation,c.genome,c.score(),c.distance,c.tiltRmsDegrees(),c.fallenSeconds,c.energy,c.footSlip);
+            this(generation,c.genome,c.score(),c.goalDistance()>0?c.goalProgress():c.distance,c.tiltRmsDegrees(),c.fallenSeconds,c.energy,c.footSlip,c.time);
         }
         public Snapshot(int generation,Genome genome,double score,double distance,double tilt,double fallen,double cost,double slip) {
+            this(generation,genome,score,distance,tilt,fallen,cost,slip,0);
+        }
+        public Snapshot(int generation,Genome genome,double score,double distance,double tilt,double fallen,double cost,double slip,double duration) {
+            this(generation,genome,score,distance,tilt,fallen,cost,slip,duration,"",0);
+        }
+        public Snapshot(int generation,Creature c,String outcome,double goal,double duration) {
+            this(generation,c.genome,c.score(),c.goalProgress(),c.tiltRmsDegrees(),c.fallenSeconds,c.energy,c.footSlip,duration,outcome,goal);
+        }
+        public Snapshot(int generation,Genome genome,double score,double distance,double tilt,double fallen,double cost,double slip,double duration,String outcome,double goal) {
             this.generation=generation;this.genome=genome.copy();this.score=score;this.distance=distance;
-            this.tilt=tilt;this.fallen=fallen;this.cost=cost;this.slip=slip;
+            this.tilt=tilt;this.fallen=fallen;this.cost=cost;this.slip=slip;this.duration=duration;
+            this.outcome=outcome;this.finishDistance=goal;
+        }
+    }
+
+    /** Uses simulation time, not frame count. Progress is measured from the best
+     * previous position, so rocking in place does not keep an attempt alive. */
+    public static class AttemptWatch {
+        public double progressMark,lastProgress,downSince=-1;
+        public String update(double time,double progress,boolean down,boolean failed) {
+            if(failed)return "failed";
+            if(time<=4){progressMark=progress;lastProgress=time;downSince=-1;return "";}
+            if(progress>=progressMark+.03){progressMark=progress;lastProgress=time;}
+            if(down){if(downSince<0)downSince=time;}else downSince=-1;
+            if(downSince>=0&&time-downSince>=3)return "fallen";
+            if(time>=12&&time-lastProgress>=8)return "stalled";
+            return "";
+        }
+    }
+
+    public static class RecentStats {
+        public int count,successes;
+        public double speed,fallen,costRate;
+        public RecentStats(java.util.List<Snapshot> history) {
+            for(int i=history.size()-1;i>=0&&count<10;i--){
+                Snapshot s=history.get(i);
+                if(s.finishDistance<=0||s.outcome.length()==0||s.duration<=0)continue;
+                count++;if(s.outcome.equals("goal"))successes++;
+                speed+=s.distance/s.duration;fallen+=s.fallen;costRate+=s.cost/s.duration;
+            }
+            if(count>0){speed/=count;fallen/=count;costRate/=count;}
         }
     }
 
@@ -561,6 +618,7 @@ public class EvoCore {
         public static final double WALK_EPISODE_SECONDS=14.0;
         public Creature[] population;
         public int generation=1, completedGenerations;
+        private int firstGeneration=1;
         public double elapsed;
         public Genome champion,baseline;
         public double bestScore,lastMean;
@@ -573,7 +631,16 @@ public class EvoCore {
         public final boolean naturalGait;
         public final boolean freeGait;
         public final int objective;
+        public final double goalDistance;
+        public boolean goalReached;
+        public Creature goalWinner;
+        public static final int STABLE_GOALS_REQUIRED=3;
+        public static final double STABLE_TILT_DEGREES=8, MAX_TRAINING_GOAL=20;
+        private int stableGoalCompletions;
         public final ArrayList<Snapshot> snapshots=new ArrayList<Snapshot>();
+        public final ArrayList<Snapshot> recentAttempts=new ArrayList<Snapshot>();
+        public String lastTermination="";
+        private AttemptWatch[] watches;
         private final Random random;
         private int ticks;
 
@@ -587,6 +654,10 @@ public class EvoCore {
             this(seed,plan,terrain,balanceEnabled,naturalGait,false,0,null);
         }
         public Evolution(long seed,BodyPlan plan,Terrain terrain,boolean balanceEnabled,boolean naturalGait,boolean freeGait,int objective,Genome ancestor) {
+            this(seed,plan,terrain,balanceEnabled,naturalGait,freeGait,objective,ancestor,0);
+        }
+        public Evolution(long seed,BodyPlan plan,Terrain terrain,boolean balanceEnabled,boolean naturalGait,boolean freeGait,int objective,Genome ancestor,double goalDistance) {
+            validateGoal(goalDistance);this.goalDistance=goalDistance;
             this.freeGait=freeGait;this.objective=objective;
             this.balanceEnabled=balanceEnabled;
             this.naturalGait=naturalGait;
@@ -595,8 +666,28 @@ public class EvoCore {
             population=new Creature[POPULATION];
             for (int i=0;i<POPULATION;i++) {
                 Genome genome=i==0?baseline:ancestor!=null&&i<12?nearAncestor(ancestor):Genome.random(random);
-                population[i]=new Creature(genome,this.plan,this.terrain,balanceEnabled,naturalGait,freeGait,objective);
+                population[i]=new Creature(genome,this.plan,this.terrain,balanceEnabled,naturalGait,freeGait,objective).withGoal(goalDistance);
             }
+            resetWatches();
+        }
+
+        private void resetWatches(){watches=new AttemptWatch[POPULATION];for(int i=0;i<POPULATION;i++)watches[i]=new AttemptWatch();}
+        private void rememberAttempt(Snapshot s){
+            lastTermination=s.outcome;
+            if(s.finishDistance<=0)return;
+            recentAttempts.add(s);if(recentAttempts.size()>10)recentAttempts.remove(0);
+        }
+        private String earlyTermination(){
+            if(goalDistance<=0)return "";
+            boolean allDone=true,allFailed=true,anyStalled=false;
+            for(int i=0;i<POPULATION;i++){
+                Creature c=population[i];Vec center=c.center();
+                String reason=watches[i].update(elapsed,c.goalProgress(),center.y-terrain.height(center.x,center.z)<plan.height*.45,c.failed);
+                if(reason.length()==0)allDone=false;
+                if(!reason.equals("failed"))allFailed=false;
+                if(reason.equals("stalled"))anyStalled=true;
+            }
+            return !allDone?"":allFailed?"failed":anyStalled?"stalled":"fallen";
         }
 
         private Genome nearAncestor(Genome ancestor) {
@@ -608,12 +699,72 @@ public class EvoCore {
             return new Genome(genes);
         }
 
-        public double episodeSeconds() {return naturalGait?WALK_EPISODE_SECONDS:EPISODE_SECONDS;}
+        public double episodeSeconds() {return trialSeconds(naturalGait,goalDistance);}
 
         public void step() {
+            if(goalReached)return;
             for (Creature c:population) c.step();
             ticks++; elapsed=ticks*DT;
-            if (ticks>=Math.round(episodeSeconds()/DT)) advanceGeneration();
+            for(Creature c:population)if(c.arrived&&(goalWinner==null||c.score()>goalWinner.score()))goalWinner=c;
+            if(goalWinner!=null){
+                goalReached=true;champion=goalWinner.genome.copy();bestScore=goalWinner.score();championEvaluated=true;
+                stableGoalCompletions=isStableArrival(goalWinner)?Math.min(STABLE_GOALS_REQUIRED,stableGoalCompletions+1):0;
+                double total=0;for(Creature c:population)total+=c.score();lastMean=total/POPULATION;
+                Snapshot result=new Snapshot(generation,goalWinner,"goal",goalDistance,elapsed);
+                snapshots.add(result);rememberAttempt(result);bestHistory.add(bestScore);meanHistory.add(lastMean);
+                completedGenerations++;return;
+            }
+            String early=earlyTermination();
+            if(early.length()>0)finishGeneration(early);
+            else if (ticks>=Math.round(episodeSeconds()/DT)) advanceGeneration();
+        }
+
+        /** Keep one physical creature on screen for the whole attempt. Rank changes
+         * must not splice unrelated poses together; show the winner only at arrival. */
+        public Creature observedCreature() {
+            return goalReached && goalWinner!=null ? goalWinner : population[0];
+        }
+
+        public Creature goalLeader() {
+            if(goalWinner!=null)return goalWinner;
+            Creature best=population[0];for(Creature c:population)if(!c.failed&&(best.failed||c.goalProgress()>best.goalProgress()))best=c;
+            return best;
+        }
+
+        public static boolean isStableArrival(Creature c) {
+            return c.arrived&&!c.failed&&c.fallenSeconds==0&&c.tiltRmsDegrees()<=STABLE_TILT_DEGREES;
+        }
+        public int stableGoalCompletions() {return stableGoalCompletions;}
+        /** Only propose a new target after an actual stable completion. The caller
+         * archives this target before starting a separate inherited experiment. */
+        public double nextGoalDistance() {
+            return goalReached&&stableGoalCompletions>=STABLE_GOALS_REQUIRED
+                ? Math.min(MAX_TRAINING_GOAL,goalDistance+1) : goalDistance;
+        }
+
+        /** Preserve the training lineage while keeping each distance's scores separate. */
+        public Evolution nextGoalStage(long seed) {
+            double next=nextGoalDistance();
+            if(next<=goalDistance)return null;
+            Evolution stage=new Evolution(seed,plan,terrain,balanceEnabled,naturalGait,freeGait,objective,goalWinner.genome,next);
+            stage.firstGeneration=generation+1;
+            stage.generation=stage.firstGeneration;
+            stage.recentAttempts.addAll(recentAttempts);
+            stage.lastTermination=lastTermination;
+            return stage;
+        }
+
+        /** Begin another attempt from the successful controller, retaining history. */
+        public boolean continueAfterGoal() {
+            if(!goalReached)return false;
+            Genome winner=goalWinner.genome.copy();
+            for(int i=0;i<POPULATION;i++){
+                Genome g=i==0?winner:i>=POPULATION-2?Genome.random(random):nearAncestor(winner);
+                population[i]=new Creature(g,plan,terrain,balanceEnabled,naturalGait,freeGait,objective).withGoal(goalDistance);
+            }
+            generation=firstGeneration+completedGenerations;elapsed=0;ticks=0;goalReached=false;goalWinner=null;
+            resetWatches();
+            return true;
         }
 
         public Creature leader() {
@@ -623,8 +774,13 @@ public class EvoCore {
         }
 
         public void advanceGeneration() {
+            if(goalReached)return;
             // An incomplete episode must never be recorded as a completed evaluation.
             if (ticks<Math.round(episodeSeconds()/DT)) return;
+            finishGeneration(goalDistance>0?"timeout":"");
+        }
+        private void finishGeneration(String reason) {
+            stableGoalCompletions=0; // A timeout breaks consecutive successful attempts.
             Creature[] ranked=population.clone();
             Arrays.sort(ranked,new Comparator<Creature>() {
                 public int compare(Creature a,Creature b) { return Double.compare(b.score(),a.score()); }
@@ -635,7 +791,8 @@ public class EvoCore {
             if (!championEvaluated || ranked[0].score()>bestScore) {
                 bestScore=ranked[0].score(); champion=ranked[0].genome.copy(); championEvaluated=true;
             }
-            snapshots.add(new Snapshot(generation,ranked[0]));
+            Snapshot result=goalDistance>0?new Snapshot(generation,ranked[0],reason,goalDistance,elapsed):new Snapshot(generation,ranked[0]);
+            snapshots.add(result);rememberAttempt(result);
             bestHistory.add(bestScore); meanHistory.add(lastMean);
             completedGenerations++; generation++; elapsed=0; ticks=0;
             Genome[] next=new Genome[POPULATION];
@@ -653,11 +810,17 @@ public class EvoCore {
                 }
                 next[i]=new Genome(genes);
             }
-            for (int i=0;i<POPULATION;i++) population[i]=new Creature(next[i],plan,terrain,balanceEnabled,naturalGait,freeGait,objective);
+            for (int i=0;i<POPULATION;i++) population[i]=new Creature(next[i],plan,terrain,balanceEnabled,naturalGait,freeGait,objective).withGoal(goalDistance);
+            resetWatches();
         }
 
         private int tournament(int n) {
             return Math.min(random.nextInt(n),random.nextInt(n));
         }
     }
+
+    public static void validateGoal(double metres){
+        if(!Double.isFinite(metres)||(metres!=0&&(metres<1||metres>20)))throw new IllegalArgumentException("Goal must be 1–20 metres, or zero for a timed comparison");
+    }
+    public static double trialSeconds(boolean natural,double goal){return goal>0?Math.max(14,goal*8+4):natural?14:7;}
 }

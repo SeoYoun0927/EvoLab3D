@@ -1,0 +1,7 @@
+.DS_Store
+*.class
+/results/
+/tools/verify.flag
+/tools/capture.flag
+*.pending.json
+__pycache__/

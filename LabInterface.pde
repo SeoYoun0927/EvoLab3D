@@ -10,10 +10,10 @@ void drawLab() {
   label("EXPERIMENT LAB",24,30,11,TEAL);label("조건을 바꾸고, 적응을 비교하세요",24,65,25,TEXT);
   button(1128,28,128,36,"시뮬레이션  L",false);
   button(928,28,184,36,"몸 설계  E",false);
-  String[] pages={"01  설계 · 학습","02  환경 시험 · 적응","03  기록 · 비교"};
-  for(int i=0;i<3;i++)tab(24+i*208,91,196,36,pages[i],labPage==i);
-  action(1100,91,156,36,"CSV 내보내기",false,!labRecords.isEmpty());
-  if(labPage==0)drawLabDesign();else if(labPage==1)drawLabTests();else drawLabRecords();
+  String[] pages={"01  설계 · 학습","02  환경 시험 · 적응","03  기록 · 비교","04  몸 A/B"};
+  for(int i=0;i<4;i++)tab(24+i*208,91,196,36,pages[i],labPage==i);
+  if(labPage==2){button(928,91,156,36,"결과 파일 열기",false);action(1100,91,156,36,"CSV 내보내기",false,!labRecords.isEmpty());}
+  if(labPage==0)drawLabDesign();else if(labPage==1)drawLabTests();else if(labPage==2)drawLabRecords();else drawBodyComparison();
   label(fitLab(labStatus,1232,11),24,824,11,TEAL);
 }
 void drawLabDesign() {
@@ -38,7 +38,7 @@ void drawLabDesign() {
   label("시드  "+labSeed,668,207,13,MUTED);button(1086,184,150,32,"다음 시드 +97",false);
   label("비교 학습 예산",668,246,13,TEXT);
   int[] budgets={5,12,24};for(int i=0;i<3;i++)tab(820+i*142,224,132,34,budgets[i]+"세대",labGenerations==budgets[i]);
-  label("같은 시드는 같은 초기 난수를 사용합니다.",668,278,12,MUTED);
+  label("골인까지 학습 · 실패하면 다음 세대",668,278,12,MUTED);drawFinishChoice(1040,263,trainingGoal);
   action(668,302,568,40,"이 조건으로 새 학습 시작",true,!labBusy());
 
   panel(648,377,608,417);label("질문 01",668,410,11,TEAL);
@@ -159,9 +159,10 @@ void drawLabRecords() {
   action(348,737,192,34,"A / B 나란히 재생",false,comparable(compareA,compareB));
   label("A  "+(compareA==null?"미선택":fitLab(recordLabel(compareA),280,11)),560,752,11,TEAL);
   label("B  "+(compareB==null?"미선택":fitLab(recordLabel(compareB),280,11)),900,752,11,#91B5FF);
-  label("몸·지형·목표·물리 버전이 같은 기록끼리 재생 비교할 수 있어요.",560,775,10,MUTED);
+  label("몸 A/B 실험은 같은 시드의 다른 몸도 비교됩니다. 일반 기록은 같은 몸끼리 비교합니다.",560,775,10,MUTED);
 }
 String recordLabel(LabCore.Record r) {
+  if(r.kind.equals("body-comparison"))return r.label;
   if(r.kind.equals("transfer"))return "환경 시험 · "+terrainNames[r.config.terrain]+" · "+(r.config.balance?"ON":"OFF");
   if(r.kind.equals("strategy"))return (r.config.free?"자유 탐색":"4박 기준")+" · 비교 학습";
   if(r.kind.equals("adaptation"))return r.group.equals("adapt")?"기존 개체에서 적응":"처음부터 학습";
@@ -172,9 +173,12 @@ void labMousePressed() {
   try {
   if(hit(928,28,184,36)){openDesigner(false);return;}
   if(hit(1128,28,128,36)) {labOpen=false;return;}
-  for(int i=0;i<3;i++)if(hit(24+i*208,91,196,36)) {labPage=i;return;}
-  if(hit(1100,91,156,36)) {if(!labRecords.isEmpty())exportLab();return;}
+  for(int i=0;i<4;i++)if(hit(24+i*208,91,196,36)) {labPage=i;return;}
+  if(labPage==2&&hit(928,91,156,36)){openResult();return;}
+  if(labPage==2&&hit(1100,91,156,36)) {if(!labRecords.isEmpty())exportLab();return;}
+  if(labPage==3){bodyComparisonMousePressed();return;}
   if(labPage==0) {
+    if(hit(1144,263,42,24)){trainingGoal=max(1,(float)trainingGoal-1);return;}if(hit(1194,263,42,24)){trainingGoal=min(20,(float)trainingGoal+1);return;}
     if(hit(44,196,258,40)){labFree=false;return;}if(hit(314,196,290,40)){labFree=true;return;}
     for(int i=0;i<3;i++) {
       if(hit(44+i*188,315,180,36)){labGoal=i;return;}

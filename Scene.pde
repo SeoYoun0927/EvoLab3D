@@ -105,6 +105,7 @@ class EvoScene {
       canvas.translate(0, 0, comparisonLane * unit);
       drawGround(terrain, focusX, referenceBounds[0], referenceBounds[1]);
       drawTrack(terrain, referenceBounds[0], referenceBounds[1], true);
+      drawFinish(comparison,terrain);
       drawShadow(comparison, terrain, 0, 0.5f);
       drawCreature(comparison, terrain, 0, true,
                    showMuscles, showContacts);
@@ -115,6 +116,7 @@ class EvoScene {
       drawTrack(terrain, -1.55f, 1.55f, false);
     }
     if (main != null) {
+      drawFinish(main,terrain);
       drawShadow(main, terrain, 0, 1);
       drawCreature(main, terrain, 0, false, showMuscles, showContacts);
     }
@@ -125,6 +127,22 @@ class EvoScene {
 
   float floorAt(EvoCore.Terrain terrain, float x, float z) {
     return terrain == null ? 0 : (float)terrain.height(x, z);
+  }
+
+  void drawFinish(EvoCore.Creature creature,EvoCore.Terrain terrain){
+    if(creature==null||creature.goalDistance()<=0)return;
+    float x=(float)creature.goalX(),z=(float)creature.goalZ();
+    canvas.pushStyle();
+    canvas.noLights();canvas.noFill();
+    canvas.stroke(creature.arrived?#B8F5DF:#83E8C0);canvas.strokeWeight(3);
+    // A single terrain-following line marks the same 3.1m-wide finish gate.
+    floorLine(terrain,x,z-1.55f,x,z+1.55f);
+    canvas.pushMatrix();
+    canvas.translate(x*unit,-(floorAt(terrain,x,z+1.85f)+.025f)*unit,(z+1.85f)*unit);
+    canvas.rotateX(HALF_PI);canvas.noStroke();canvas.fill(#83E8C0);
+    canvas.textFont(sceneFont);canvas.textSize(14);canvas.textAlign(CENTER,CENTER);
+    canvas.text(nf((float)creature.goalDistance(),1,0)+"m",0,0);
+    canvas.popMatrix();canvas.popStyle();restoreLights();
   }
 
   float[] laneBounds(EvoCore.Creature creature) {

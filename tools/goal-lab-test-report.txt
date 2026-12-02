@@ -1,0 +1,2 @@
+LAB_STRATEGY 2 generations x 3 seeds: four-beat 1.507 ± 0.238; free 1.881 ± 0.000
+LAB_TEST_PASS checks=70743

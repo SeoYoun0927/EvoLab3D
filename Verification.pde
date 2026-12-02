@@ -8,6 +8,8 @@ void verifyBeforeFrame() {
   if(verificationFailed) return;
   try {
     if(frameCount==2){
+      verifyCheck(trainingGoal==5&&evolution.goalDistance==5,"default learning target is five metres");
+      trainingGoal=0; // Existing timed comparison regressions run separately from goal trials.
       verifyCheck(designOpen&&evolution.elapsed==0,"startup enters body design before simulation");
       {
         int muscles=0;for(BodyDesign.Connection c:designBody.design.connections)if(c.muscle)muscles++;
@@ -22,10 +24,11 @@ void verifyBeforeFrame() {
     }
     if(frameCount==3)saveFrame(sketchPath("tools/qa-body-startup.png"));
     if(frameCount==4){
-      closeDesigner();int muscles=0;for(EvoCore.Link link:evolution.population[0].links)if(link.muscle)muscles++;
+      verifyClick(1200,45);verifyCheck(designOpen,"removed startup shortcut does not discard design");
+      verifyClick(1040,775);verifyCheck(!designOpen,"single startup action starts the displayed body");int muscles=0;for(EvoCore.Link link:evolution.population[0].links)if(link.muscle)muscles++;
       verifyCheck(muscles==4,"default start simulates exactly 4 active muscles");
     }
-    if(frameCount>=320){if(labVerifyDone)verifyBodyDesigner();else verifyLaboratory();}
+    if(frameCount>=320){if(goalVerifyDone)verifyBodyComparison();else if(bodyVerifyDone)verifyGoalTraining();else if(labVerifyDone)verifyBodyDesigner();else verifyLaboratory();}
     if(frameCount==5) {
       paused=true;
       while(evolution.completedGenerations<12) evolution.step();
@@ -73,13 +76,14 @@ void verifyBeforeFrame() {
       verifyCheck(draftBalance!=balanceEnabled,"balance toggle is staged");
       verifyClick(145,193);
       verifyCheck(draftTerrain==1&&terrain.mode==0&&importedResult,"terrain edit preserves result until apply");
-      verifyClick(205,385);
-      verifyCheck(draftLength>2.2&&body.length<2.2,"slider edit is staged");
-      verifyClick(212,544);
+      double originalLength=body.length;verifyClick(205,385);
+      verifyCheck(body.length==originalLength,"removed body slider has no hidden click action");
+      verifyClick(212,360);
       verifyCheck(!settingsDirty()&&importedResult&&draftBalance==balanceEnabled,"cancel restores settings without losing result");
-      verifyClick(145,193);verifyClick(205,385);verifyClick(100,544);
+      verifyClick(145,193);verifyClick(100,360);
       verifyCheck(terrain.mode==1&&!importedResult&&evolution.completedGenerations==0,"apply commits terrain and resets once");
-      verifyCheck(body.length>2.2&&!settingsDirty(),"apply commits body dimensions");
+      verifyCheck(body.length==originalLength&&!settingsDirty(),"environment apply preserves body dimensions");
+      EvoCore.Evolution kept=evolution;verifyClick(1080,575);verifyCheck(evolution==kept,"removed restart button does not reset training");
       verifyClick(544,575);verifyCheck(speedIndex==1,"speed button");speedIndex=0;
       boolean previousMuscles=showMuscles;
       verifyClick(220,661);verifyCheck(showMuscles!=previousMuscles,"display toggle");showMuscles=previousMuscles;
@@ -118,7 +122,7 @@ void verifyBeforeFrame() {
       verifyCheck(width==1024&&height==720,"compact window resize");
       boolean before=showContacts;
       verifyClick(220,699);verifyCheck(showContacts!=before,"scaled pointer hit testing");showContacts=before;
-      verifyClick(205,385);verifyCheck(draftLength>2.2,"scaled slider hit testing");verifyClick(212,544);
+      verifyClick(145,193);verifyCheck(draftTerrain==1,"scaled environment hit testing");verifyClick(212,360);
       float previousYaw=world.yaw;
       mouseX=round(uiOffsetX+700*uiScale);mouseY=round(uiOffsetY+360*uiScale);mousePressed();
       pmouseX=mouseX;pmouseY=mouseY;mouseX+=round(40*uiScale);mouseDragged();mouseReleased();
@@ -171,7 +175,7 @@ void verifyAfterFrame() {
   if(frameCount==310) {
     saveFrame(sketchPath("preview.png"));
   }
-  if(labVerifyDone&&bodyVerifyDone) {
+  if(labVerifyDone&&bodyVerifyDone&&goalVerifyDone&&bodyComparisonVerifyDone) {
     JSONObject report=new JSONObject();report.setBoolean("passed",true);
     JSONArray checks=new JSONArray();
     for(String check:verificationChecks) checks.append(check);

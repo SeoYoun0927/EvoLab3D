@@ -1,0 +1,42 @@
+STARTER distance=1.866983 score=1.646924 effort=11.812 center=(2.07, 1.40, 0.38) failed=false
+PASSIVE displacement=-0.000000 m (no forward force or animation)
+STABILITY terrain=0 scores=[-6.162, 3.811] 12 creatures PASS
+STABILITY terrain=1 scores=[-6.162, 3.230] 12 creatures PASS
+STABILITY terrain=2 scores=[-6.162, 3.585] 12 creatures PASS
+GENERATION 1 best=2.621035 mean=-2.510037
+GENERATION 2 best=3.171850 mean=-0.111100
+GENERATION 3 best=4.611779 mean=-1.751208
+GENERATION 4 best=4.611779 mean=-0.768405
+GENERATION 5 best=4.611779 mean=-1.041263
+GENERATION 6 best=4.611779 mean=-0.369210
+GENERATION 7 best=4.611779 mean=-0.439766
+GENERATION 8 best=4.611779 mean=0.621762
+GENERATION 9 best=4.611779 mean=0.651115
+GENERATION 10 best=4.611779 mean=0.915709
+GENERATION 11 best=8.646091 mean=1.354205
+GENERATION 12 best=9.690960 mean=1.476504
+CHAMPION distance=10.519843 score=9.690960 effort=35.895 drift=2.000 fallen=0.092
+PASS elapsed=1.59s generations=12
+STARTER OFF/ON tilt=5.577/3.075 degrees distance=1.867/2.128 m
+HELD_OUT push=false pairs=72 OFF/ON tilt=32.701/31.073 fallen=3.131/2.829 distance=-1.359/-0.822 tiltWins=46
+HELD_OUT push=true pairs=72 OFF/ON tilt=31.051/32.610 fallen=3.174/2.611 distance=-1.012/-0.808 tiltWins=37
+BALANCED_EVOLUTION first=3.289 best=5.950 tilt=26.736 distance=9.782
+BALANCE_TEST_PASS
+STARTER 7s old/walk bob=0.2006/0.0432 m support=1.401/3.443 tilt=3.075/1.012 distance=2.128/0.674
+WALK_STABILITY episodes=108 terrains=3 shapes=3 feedback=ON/OFF
+WALK_TRAIN terrain=0 first=1.255 best=1.983 dist=2.460 bob=0.059 tilt=0.851 longDistance=5.546
+WALK_TRAIN terrain=1 first=0.787 best=0.961 dist=1.260 bob=0.069 tilt=1.101 longDistance=2.035
+WALK_TRAIN terrain=2 first=1.156 best=1.353 dist=1.630 bob=0.063 tilt=1.154 longDistance=1.964
+WALK_TEST_PASS
+LAB_STRATEGY 2 generations x 3 seeds: four-beat 1.507 ± 0.238; free 1.881 ± 0.000
+LAB_TEST_PASS checks=70743
+DESIGNED_BODY passive=0.1531 m standard=2.7705 m weak=2.0745 m edited=0.6462 m champion=0.0975
+BODY_DESIGN_TEST_PASS checks=96
+JOINT_LIMITS 30s fallen before=24.725 after=0.000; height before=0.090 after=1.253; passive effort=0.000 drift=-0.024; stress episodes=72
+JOINT_LIMIT_TEST_PASS checks=98
+FOUR_MUSCLE_WALK old14=-0.0261 new14=2.7705 new30=5.9317 new60=9.6935 m; tilt60=3.329 fallen=0.000; passive14=0.1531 passive60=0.1531
+Foot clearance=[0.13236811381791272, 0.1878215485927481, 0.08811968018521127, 0.12197737308395784] lift cycles=[6, 2, 7, 9]
+TRAIN seed=20261118 distance=3.2027 tilt=3.764 fallen=0.000
+TRAIN seed=20261215 distance=3.1939 tilt=3.735 fallen=0.000
+TRAIN seed=20261312 distance=3.1733 tilt=4.231 fallen=0.000
+FOUR_MUSCLE_WALK_TEST_PASS checks=16

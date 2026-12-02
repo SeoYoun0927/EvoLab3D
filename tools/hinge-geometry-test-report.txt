@@ -1,0 +1,3 @@
+HINGE 60s max sideways deviation before=0.5070 after=0.0216 m; distance=10.1045 m
+HINGE_STRESS episodes=36 max deviation/height=0.0215 minimum signed knee bend/height=0.1939
+HINGE_TEST_PASS checks=44

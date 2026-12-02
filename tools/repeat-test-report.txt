@@ -1,0 +1,8 @@
+REPEAT round=1 generation=1 time=23.200 progress=5.0004
+REPEAT round=2 generation=2 time=21.608 progress=5.0012
+REPEAT round=3 generation=3 time=21.283 progress=5.0016
+REPEAT_TEST_PASS checks=100
+GOAL 1m generation=1 arrival=5.308s progress=1.0001m score=0.5655
+GOAL 5m generation=1 arrival=23.200s progress=5.0004m score=1.4401
+GOAL 10m generation=1 arrival=46.242s progress=10.0017m score=2.9293
+GOAL_TEST_PASS checks=27

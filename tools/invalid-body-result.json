@@ -1,0 +1,333 @@
+{
+  "controller": "experiment-walk-v1",
+  "seed": 20261118,
+  "recentAttempts": [],
+  "bestScore": -0.08656456659398584,
+  "format": "evolab3d-result-v6",
+  "length": 1.7999999523162842,
+  "description": "Actual evaluated controller; simplified 3D particle physics, not a biological model.",
+  "naturalGait": true,
+  "baseline": [
+    0.28,
+    0,
+    0.5,
+    0.5,
+    0,
+    0.28,
+    0.28,
+    0.28,
+    0.28,
+    0.4,
+    0.4,
+    0.4,
+    0.4
+  ],
+  "meanHistory": [
+    -3.7075312457708876,
+    -0.7748592993593091
+  ],
+  "objective": 1,
+  "balanceEnabled": true,
+  "snapshots": [
+    {
+      "generation": 1,
+      "duration": 14,
+      "genome": [
+        0.023337511382610976,
+        0.5470007053592862,
+        0.19979895906109857,
+        0.26874720156177123,
+        0.20903310349723025,
+        0.9711076791061171,
+        0.9486719042470829,
+        0.6555487026794832,
+        0.8873069331265331,
+        0.061028558980933845,
+        0.02270889028029699,
+        0.05945555917289602,
+        0.5025599307330564
+      ],
+      "score": -0.2661154552184052,
+      "fallen": 0,
+      "cost": 2.0673098562081567,
+      "distance": 1.6533603139181583,
+      "slip": 0.7063874815487184,
+      "tilt": 1.6214141810669018,
+      "finishDistance": 0,
+      "outcome": ""
+    },
+    {
+      "generation": 2,
+      "duration": 14,
+      "genome": [
+        0.16097642027888714,
+        0.5470007053592862,
+        0.9842654725595307,
+        0.9286037326897072,
+        0.20903310349723025,
+        0.5134105449697333,
+        0.9486719042470829,
+        0.5953235784405905,
+        0.15335373967619048,
+        0.6930868645077588,
+        0,
+        0,
+        0.5025599307330564
+      ],
+      "score": -0.08656456659398584,
+      "fallen": 0,
+      "cost": 3.0261108054401316,
+      "distance": 1.9613060107183629,
+      "slip": 0.6804239650222236,
+      "tilt": 1.5333810074303875,
+      "finishDistance": 0,
+      "outcome": ""
+    }
+  ],
+  "bestHistory": [
+    -0.2661154552184052,
+    -0.08656456659398584
+  ],
+  "width": 1.0499999523162842,
+  "goalReached": false,
+  "freeGait": false,
+  "finishDistance": 0,
+  "terrain": 0,
+  "champion": [
+    0.16097642027888714,
+    0.5470007053592862,
+    0.9842654725595307,
+    0.9286037326897072,
+    0.20903310349723025,
+    0.5134105449697333,
+    0.9486719042470829,
+    0.5953235784405905,
+    0.15335373967619048,
+    0.6930868645077588,
+    0,
+    0,
+    0.5025599307330564
+  ],
+  "bodyDesign": {
+    "mechanicsVersion": 3,
+    "joints": [
+      [
+        0.5,
+        0,
+        -0.5
+      ],
+      [
+        0.5,
+        0,
+        0.5
+      ],
+      [
+        -0.5,
+        0,
+        -0.5
+      ],
+      [
+        -0.5,
+        0,
+        0.5
+      ],
+      [
+        0.2916666269302368,
+        -0.49,
+        -0.5571428571428572
+      ],
+      [
+        0.2916666269302368,
+        -0.49,
+        0.5571428571428572
+      ],
+      [
+        -0.6916666666666667,
+        -0.49,
+        -0.5571428571428572
+      ],
+      [
+        -0.6916666666666667,
+        -0.49,
+        0.5571428571428572
+      ],
+      [
+        0.4361111111111111,
+        -1,
+        -0.6142857142857143
+      ],
+      [
+        0.4361111111111111,
+        -1,
+        0.6142857142857143
+      ],
+      [
+        -0.5638888888888889,
+        -1,
+        -0.6142857142857143
+      ],
+      [
+        -0.5638888888888889,
+        -1,
+        0.6142857142857143
+      ]
+    ],
+    "format": "body-design-v3",
+    "jointLimits": true,
+    "connections": [
+      {
+        "a": 99,
+        "b": 1,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 0,
+        "b": 2,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 0,
+        "b": 3,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 1,
+        "b": 2,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 1,
+        "b": 3,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 2,
+        "b": 3,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 0,
+        "b": 4,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 4,
+        "b": 8,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 0,
+        "b": 8,
+        "extension": 0.25,
+        "strength": 0.6812499682108566,
+        "muscle": true,
+        "contraction": 0.29062498336037024
+      },
+      {
+        "a": 1,
+        "b": 5,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 5,
+        "b": 9,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 1,
+        "b": 9,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": true,
+        "contraction": 0.35
+      },
+      {
+        "a": 2,
+        "b": 6,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 6,
+        "b": 10,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 2,
+        "b": 10,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": true,
+        "contraction": 0.35
+      },
+      {
+        "a": 3,
+        "b": 7,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 7,
+        "b": 11,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": false,
+        "contraction": 0.35
+      },
+      {
+        "a": 3,
+        "b": 11,
+        "extension": 0.25,
+        "strength": 1,
+        "muscle": true,
+        "contraction": 0.35
+      },
+      {
+        "a": 4,
+        "b": 9,
+        "extension": 0.25,
+        "strength": 0.6812499682108566,
+        "muscle": true,
+        "contraction": 0.35
+      }
+    ]
+  },
+  "height": 1.7
+}

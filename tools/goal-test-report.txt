@@ -1,0 +1,4 @@
+GOAL 1m generation=1 arrival=5.308s progress=1.0001m score=0.5655
+GOAL 5m generation=1 arrival=23.200s progress=5.0004m score=1.4401
+GOAL 10m generation=1 arrival=46.242s progress=10.0017m score=2.9293
+GOAL_TEST_PASS checks=27
