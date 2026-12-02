@@ -48,3 +48,6 @@ fi
 
 "$EVO_JAVAC" -encoding UTF-8 -cp "$EVO_TEST_BUILD" -d "$EVO_TEST_BUILD" "$EVO_TEST_ROOT/tests/RouteGoalTest.java"
 "$EVO_JAVA" -cp "$EVO_TEST_BUILD" RouteGoalTest
+
+"$EVO_JAVAC" -encoding UTF-8 -cp "$EVO_TEST_BUILD" -d "$EVO_TEST_BUILD" "$EVO_TEST_ROOT/ComparisonLayout.java" "$EVO_TEST_ROOT/tests/ComparisonLayoutTest.java"
+"$EVO_JAVA" -cp "$EVO_TEST_BUILD" ComparisonLayoutTest

@@ -108,7 +108,7 @@ void draw() {
   if(designOpen) {drawDesigner();} else if(labOpen) {drawLab();} else {
   drawHeader(); drawControls();
   EvoCore.Creature visible=visibleCreature();
-  world.draw(visible,mode>=2?reference:null,terrain,showMuscles,mode>=2,showContacts);
+  world.draw(visible,mode>=2?reference:null,terrain,showMuscles,mode>=2,showContacts,episodeDuration());
   image(world.canvas,VIEW_X,VIEW_Y);
   drawViewportLabels(visible);
   drawTransport(); drawMetrics(visible); drawHistory(); drawFooter();

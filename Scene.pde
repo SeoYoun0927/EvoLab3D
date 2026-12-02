@@ -7,6 +7,11 @@ class EvoScene {
   boolean follow = true;
   final float unit = 110;
   float comparisonLane = 3.05f;
+  ComparisonLayout comparisonLayout;
+  EvoCore.Creature layoutMain,layoutReference;
+  double layoutDuration;
+  float focusSpread=0;
+  int lastViewTime=-1;
   float focusX = 0, focusZ = 0, focusY = 0.68f;
   boolean focused = false;
   float axisXX, axisXY, axisYX, axisYY, axisZX, axisZY;
@@ -42,18 +47,33 @@ class EvoScene {
   void draw(EvoCore.Creature main, EvoCore.Creature comparison,
             EvoCore.Terrain terrain, boolean showMuscles,
             boolean showGhost, boolean showContacts) {
+    draw(main,comparison,terrain,showMuscles,showGhost,showContacts,0);
+  }
+
+  void prepareComparison(EvoCore.Creature main,EvoCore.Creature comparison,double seconds){
+    if(layoutMain==main&&layoutReference==comparison&&layoutDuration==seconds)return;
+    if(comparisonLayout==null||!comparisonLayout.matches(main,comparison,seconds)){
+      comparisonLayout=new ComparisonLayout(main,comparison,seconds);
+      focused=false;
+    }
+    layoutMain=main;layoutReference=comparison;layoutDuration=seconds;
+    comparisonLane=comparisonLayout.offset;
+  }
+
+  void draw(EvoCore.Creature main, EvoCore.Creature comparison,
+            EvoCore.Terrain terrain, boolean showMuscles,
+            boolean showGhost, boolean showContacts,double replayDuration) {
     viewportFrames++;
+    boolean compare = showGhost && comparison != null;
+    if(compare)prepareComparison(main,comparison,replayDuration);
+    int viewTime=millis();
+    float cameraDt=lastViewTime<0?1.0f/60:constrain((viewTime-lastViewTime)/1000.0f,0,.1f);
+    lastViewTime=viewTime;
     canvas.beginDraw();
     canvas.background(#101925);
     canvas.perspective(PI / 3.5f, (float)canvas.width / canvas.height, 2, 14000);
 
-    boolean compare = showGhost && comparison != null;
-    float[] mainBounds = laneBounds(main);
-    float[] referenceBounds = laneBounds(comparison);
-    // Both simulations have their own local coordinate system. Move the entire
-    // reference world (terrain + creature) together, leaving its samples intact.
-    // The separation adapts to drift so that the two terrain strips never overlap.
-    if (compare) comparisonLane = mainBounds[1] - referenceBounds[0] + 0.65f;
+    // Both worlds keep one fixed placement for the whole replay, including loops.
     float requestedX = 0, requestedZ = 0;
     float requestedY = 0.68f;
     float spread = 0;
@@ -76,15 +96,18 @@ class EvoScene {
       focusX = requestedX;
       focusZ = requestedZ;
       focusY = requestedY;
+      focusSpread = spread;
       focused = true;
     } else if (follow) {
       // CH7: tween only the viewing camera, never the simulated body's position.
-      focusX = lerp(focusX, requestedX, 0.10f);
-      focusZ = lerp(focusZ, requestedZ, 0.10f);
-      focusY = lerp(focusY, requestedY, 0.08f);
+      float moveBlend=1-exp(-6.32f*cameraDt),heightBlend=1-exp(-5.0f*cameraDt);
+      focusX = lerp(focusX, requestedX, moveBlend);
+      focusZ = lerp(focusZ, requestedZ, moveBlend);
+      focusY = lerp(focusY, requestedY, heightBlend);
+      focusSpread = lerp(focusSpread, spread, moveBlend);
     }
 
-    float distance = (6.1f + spread) * unit / zoom;
+    float distance = (6.1f + focusSpread) * unit / zoom;
     float targetX = focusX * unit;
     float targetY = -focusY * unit;
     float targetZ = focusZ * unit;
@@ -99,12 +122,12 @@ class EvoScene {
     canvas.sphereDetail(12);
 
     if (compare) {
-      drawGround(terrain, focusX, mainBounds[0], mainBounds[1]);
-      drawTrack(terrain, mainBounds[0], mainBounds[1], false);
+      drawGround(terrain, focusX, comparisonLayout.mainMin, comparisonLayout.mainMax);
+      drawTrack(terrain, comparisonLayout.mainMin, comparisonLayout.mainMax, false);
       canvas.pushMatrix();
       canvas.translate(0, 0, comparisonLane * unit);
-      drawGround(terrain, focusX, referenceBounds[0], referenceBounds[1]);
-      drawTrack(terrain, referenceBounds[0], referenceBounds[1], true);
+      drawGround(terrain, focusX, comparisonLayout.referenceMin, comparisonLayout.referenceMax);
+      drawTrack(terrain, comparisonLayout.referenceMin, comparisonLayout.referenceMax, true);
       drawFinish(comparison,terrain);
       drawShadow(comparison, terrain, 0, 0.5f);
       drawCreature(comparison, terrain, 0, true,
@@ -143,17 +166,6 @@ class EvoScene {
     canvas.textFont(sceneFont);canvas.textSize(14);canvas.textAlign(CENTER,CENTER);
     canvas.text(nf((float)creature.goalDistance(),1,0)+"m",0,0);
     canvas.popMatrix();canvas.popStyle();restoreLights();
-  }
-
-  float[] laneBounds(EvoCore.Creature creature) {
-    if (creature == null) return new float[]{-1.5f, 1.5f};
-    float minZ = Float.POSITIVE_INFINITY, maxZ = Float.NEGATIVE_INFINITY;
-    for (EvoCore.Node node : creature.nodes) {
-      minZ = min(minZ, (float)node.p.z);
-      maxZ = max(maxZ, (float)node.p.z);
-    }
-    return new float[]{floor((minZ - 0.6f) * 2) * 0.5f,
-                       ceil((maxZ + 0.6f) * 2) * 0.5f};
   }
 
   void groundVertex(EvoCore.Terrain terrain, float x, float z, float lift) {

@@ -1,0 +1,2 @@
+RECORDED_COMPARISON oldJumps=16 oldMaxJump=0.50m fixedOffset=4.65m artificialJumps=0 maxPhysicalDelta=0.005088m maxDisplayDelta=0.005088m prepare=35.4ms
+COMPARISON_LAYOUT_TEST_PASS checks=324396

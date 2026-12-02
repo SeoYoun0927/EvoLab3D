@@ -2,6 +2,8 @@
 boolean routeVerifyDone=false;
 int routeVerifyStage=0,routeVerifyFrame=0;
 double routeVerifyTime,routeVerifyScore,routeVerifyRms;
+ComparisonLayout routeVerifyLayout;
+double routeVerifyPhysicalZ,routeVerifyDisplayZ;
 void verifyRouteGoal(){
   if(routeVerifyDone)return;
   if(routeVerifyStage==0){
@@ -25,6 +27,24 @@ void verifyRouteGoal(){
     routeVerifyStage=2;routeVerifyFrame=frameCount;
   }else if(routeVerifyStage==2&&frameCount>routeVerifyFrame+8){
     saveFrame(sketchPath("tools/qa-route-replay-native.png"));
+    restartReplay();
+    for(int i=0;i<1485;i++){replay.step();reference.step();} // 12.375s, before the recorded jump.
+    replayElapsed=1485*EvoCore.DT;world.prepareComparison(replay,reference,episodeDuration());world.resetCamera();
+    routeVerifyLayout=world.comparisonLayout;
+    routeVerifyStage=3;routeVerifyFrame=frameCount;
+  }else if(routeVerifyStage==3&&frameCount>routeVerifyFrame+8){
+    saveFrame(sketchPath("tools/qa-comparison-fixed-before.png"));
+    routeVerifyPhysicalZ=reference.center().z;routeVerifyDisplayZ=routeVerifyPhysicalZ+world.comparisonLane;
+    for(int i=0;i<6;i++){replay.step();reference.step();}
+    replayElapsed+=6*EvoCore.DT;world.prepareComparison(replay,reference,episodeDuration());
+    verifyCheck(world.comparisonLayout==routeVerifyLayout,"comparison layout remains cached across the recorded jump");
+    verifyCheck(world.comparisonLane==routeVerifyLayout.offset,"comparison lane stays fixed as feet cross mesh boundaries");
+    verifyCheck(Math.abs((reference.center().z+world.comparisonLane-routeVerifyDisplayZ)-(reference.center().z-routeVerifyPhysicalZ))<1e-9,"rendered reference displacement equals physical displacement");
+    routeVerifyStage=4;routeVerifyFrame=frameCount;
+  }else if(routeVerifyStage==4&&frameCount>routeVerifyFrame+8){
+    saveFrame(sketchPath("tools/qa-comparison-fixed-after.png"));
+    restartReplay();world.prepareComparison(replay,reference,episodeDuration());
+    verifyCheck(world.comparisonLayout==routeVerifyLayout,"repeated replay reuses fixed comparison placement");
     autoRepeat=true;routeVerifyDone=true;
   }
 }

@@ -209,8 +209,12 @@
     "route finish creates a real result file",
     "route objective imports from actual result file",
     "route result replays identical finish time and score",
-    "route replay preserves whole-path error"
+    "route replay preserves whole-path error",
+    "comparison layout remains cached across the recorded jump",
+    "comparison lane stays fixed as feet cross mesh boundaries",
+    "rendered reference displacement equals physical displacement",
+    "repeated replay reuses fixed comparison placement"
   ],
-  "checkCount": 210,
+  "checkCount": 214,
   "passed": true
 }
