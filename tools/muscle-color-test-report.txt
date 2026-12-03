@@ -1,0 +1,8 @@
+2026-12-02
+Processing build: PASS
+COURSE_VISUAL_PDE_TEST_PASS checks=2035
+Native P3D: rendered saved 5m record at 12.425 seconds, primary and reference creatures.
+Image: qa-muscle-colors-native.png
+Muscle states: extension blue, neutral gray (+/-1% target length), contraction orange.
+Depth testing retained. Muscle lighting disabled only during muscle drawing.
+Physics and training source unchanged.

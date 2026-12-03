@@ -17,6 +17,13 @@ public class CourseVisualPdeTest {
         check(shortColor!=longColor,"Contraction and extension colors differ");
         check(app.muscleActivationColor(20)==shortColor&&app.muscleActivationColor(-20)==longColor,"Out-of-range activation clamps");
         check(app.color(100,150,200)==ordinary,"HSB helper restores caller RGB mode");
+        // These are representative commands measured in a real default walk,
+        // not the +/-1 endpoints that used to hide the mostly-green rendering.
+        int relaxed=app.muscleActivationColor(-.045f),neutral=app.muscleActivationColor(.007f),contracted=app.muscleActivationColor(.20f);
+        check((relaxed&255)-((relaxed>>16)&255)>150,"Small real extension is visibly blue");
+        check(((contracted>>16)&255)-(contracted&255)>150,"Real contraction is visibly orange");
+        check(Math.abs(((neutral>>16)&255)-(neutral&255))<40,"Near-rest command is neutral grey");
+        check(app.muscleActivationColor(-.03f)==app.muscleActivationColor(.03f),"One-percent resting band does not flicker between active colors");
         app.noiseSeed(20261118L);int material=app.groundMaterialColor(3.25f,1.5f);
         check(material==app.groundMaterialColor(3.25f,1.5f),"World material is stable across frames and lanes");
         app.noiseSeed(20261118L);check(material==app.groundMaterialColor(3.25f,1.5f),"Noise seed recreates the material");

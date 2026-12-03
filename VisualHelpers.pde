@@ -1,9 +1,19 @@
-// CH3 / CH9: a returning function maps a measured muscle command to an HSB color.
-// Positive activation means target shortening (contraction), not measured force.
+// CH3 / CH5 / CH9: distinguish command states before varying their saturation.
+// activation = 3 * (rest - target) / rest, so this band is +/-1% target length.
+// Positive means a target shorter than the design length, not measured force
+// or the instantaneous direction in which the actual muscle is moving.
+final float MUSCLE_NEUTRAL_BAND=0.03f;
+int muscleActivationState(float activation){
+  if(activation>MUSCLE_NEUTRAL_BAND)return 1;
+  if(activation< -MUSCLE_NEUTRAL_BAND)return -1;
+  return 0;
+}
 int muscleActivationColor(float activation){
   float amount=constrain(activation,-1,1);
+  int state=muscleActivationState(amount);
   pushStyle();colorMode(HSB,360,100,100,255);
-  int result=color(map(amount,-1,1,210,20),70,95);
+  float saturation=constrain(map(abs(amount),MUSCLE_NEUTRAL_BAND,1,85,100),85,100);
+  int result=state==0?color(210,12,80):color(state>0?18:205,saturation,100);
   popStyle();return result;
 }
 

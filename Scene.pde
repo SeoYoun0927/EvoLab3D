@@ -300,22 +300,28 @@ class EvoScene {
     canvas.shininess(20);
     canvas.specular(105, 125, 132);
     for (EvoCore.Link link : creature.links) {
-      if (!link.visible) continue;
-      if (link.muscle && !showMuscles) continue;
+      if (!link.visible || link.muscle) continue;
       EvoCore.Vec a = creature.nodes[link.a].p;
       EvoCore.Vec b = creature.nodes[link.b].p;
-      float activation = constrain((float)link.activation, -1, 1);
-      int tint;
-      float radius;
-      if (link.muscle) {
-        tint = muscleActivationColor(activation);
-        radius = baseline ? 0.018f : 0.025f + 0.008f * (activation + 1) * 0.5f;
-      } else {
-        tint = baseline ? #7087AE : boneColor;
-        radius = baseline ? 0.030f : 0.037f;
-      }
+      int tint = baseline ? #7087AE : boneColor;
+      float radius = baseline ? 0.030f : 0.037f;
       rod((float)a.x, (float)a.y, (float)a.z + laneOffset,
           (float)b.x, (float)b.y, (float)b.z + laneOffset, radius, tint);
+    }
+
+    if (showMuscles) {
+      // Diagnostic colors must match the legend under every camera/light angle.
+      // Keep depth testing, so muscles behind the body remain correctly occluded.
+      canvas.noLights();
+      for (EvoCore.Link link : creature.links) {
+        if (!link.visible || !link.muscle) continue;
+        EvoCore.Vec a=creature.nodes[link.a].p, b=creature.nodes[link.b].p;
+        int tint=muscleActivationColor((float)link.activation);
+        float radius=baseline?0.030f:0.037f;
+        rod((float)a.x,(float)a.y,(float)a.z+laneOffset,
+            (float)b.x,(float)b.y,(float)b.z+laneOffset,radius,tint);
+      }
+      restoreLights();
     }
 
     for (int i = 0; i < creature.nodes.length; i++) {

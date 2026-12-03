@@ -118,10 +118,14 @@ void drawBalanceSensors(EvoCore.Creature c) {
     drawGaitCycle(1054+i*48,342,10,cycle,support,feet[i]);
   }
   label("근육",1038,389,10,MUTED);
-  label("늘어남",1072,389,10,muscleActivationColor(-1));
-  label("중립",1120,389,10,muscleActivationColor(0));
-  label("수축",1160,389,10,muscleActivationColor(1));
+  int[] muscleStates={-1,0,1};String[] muscleNames={"이완","중립","수축"};
+  for(int i=0;i<3;i++){
+    float x=1074+i*52;
+    fill(muscleActivationColor(muscleStates[i]));rect(x,381,9,9,2);
+    label(muscleNames[i],x+13,389,10,TEXT);
+  }
   hint(1024,309,216,65,"원호는 각 다리의 제어 주기입니다. 청록은 디딤 명령, 주황은 들기 명령이며 실제 접지는 위의 점으로 확인합니다.");
+  hint(1034,375,198,23,"근육의 목표 길이 기준입니다. 설계 길이보다 1% 넘게 길면 파랑(이완), 1% 넘게 짧으면 주황(수축), 그 사이는 회색(중립)입니다. 실제 힘이나 에너지는 아닙니다.");
 }
 void drawMetrics(EvoCore.Creature c) {
   if(mode==4) {
