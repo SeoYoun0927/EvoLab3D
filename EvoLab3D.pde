@@ -1,7 +1,12 @@
+import processing.video.*;
+
 import java.util.ArrayList;
 import java.util.Random;
 import java.io.File;
 import processing.event.MouseEvent;
+import processing.pdf.*;
+import controlP5.*;
+import processing.video.*;
 
 // EVO LAB / Processing Java mode. All distances in the model are metres.
 EvoCore.BodyPlan body = new EvoCore.BodyPlan();
@@ -9,6 +14,13 @@ EvoCore.Terrain terrain = new EvoCore.Terrain(0);
 EvoCore.Evolution evolution;
 EvoCore.Creature replay, reference;
 EvoScene world;
+ControlP5 cp5;
+boolean exportPdfRequested=false;
+float knobYaw=0.65f;
+Capture cam;
+PImage camSilImg;
+boolean camScanOpen=false;
+int camThreshold=100;
 PFont uiFont, numberFont;
 final int BG = #0C1017, PANEL = #151C26, LINE = #293442;
 final int TEXT = #EAF0F6, MUTED = #A1ADBD, TEAL = #83E8C0, CORAL = #F2AE91;
@@ -52,6 +64,16 @@ void setup() {
   frameRate(60);
   noiseSeed(20261118L); // CH6: reproducible ground material, separate from evolution RNG.
   world=new EvoScene(VIEW_W,VIEW_H);
+  cp5=new ControlP5(this);
+  cp5.addKnob("knobYaw")
+    .setLabel("CAM YAW")
+    .setRange(-3.14f, 3.14f)
+    .setValue(0.65f)
+    .setPosition(1070, 448)
+    .setRadius(44)
+    .setColorForeground(TEAL)
+    .setColorBackground(PANEL)
+    .setColorActive(CORAL);
   newExperiment(false);
   loadLab();
   captureRequested=new File(sketchPath("tools/capture.flag")).exists();
@@ -102,8 +124,17 @@ void draw() {
   } else accumulator=0;
 
   archiveCurrent();
+  if(exportPdfRequested) beginRecord(PDF, sketchPath("results/report-"+nf(frameCount,4)+".pdf"));
   background(BG);
   updateUILayout();
+  if(cp5!=null) {
+    if(designOpen || labOpen || helpOpen || camScanOpen) cp5.hide();
+    else {
+      cp5.show();
+      cp5.getController("knobYaw").setPosition(uiOffsetX + 1060 * uiScale, uiOffsetY + 436 * uiScale);
+      world.yaw=knobYaw;
+    }
+  }
   pushMatrix(); translate(uiOffsetX,uiOffsetY); scale(uiScale);
   interactiveHover=false; hoverHint="";
   if(designOpen) {drawDesigner();} else if(labOpen) {drawLab();} else {
@@ -114,10 +145,16 @@ void draw() {
   drawViewportLabels(visible);
   drawTransport(); drawMetrics(visible); drawHistory(); drawFooter();
   if(helpOpen) drawHelp();
+  if(camScanOpen) drawCamScan();
   }
   popMatrix();
   int desiredCursor=interactiveHover?HAND:ARROW;
   if(desiredCursor!=appliedCursor){cursor(desiredCursor);appliedCursor=desiredCursor;}
+  if(exportPdfRequested) {
+    endRecord();
+    exportPdfRequested=false;
+    message("PDF 리포트를 results 폴더에 저장했어요.");
+  }
   if(verifyRequested) verifyAfterFrame();
   String capture=System.getProperty("evolab.capture");
   if(capture!=null && frameCount==150) saveFrame(capture);
@@ -170,6 +207,13 @@ void changeMode(int next) {
 }
 
 void keyPressed() {
+  if(camScanOpen) {
+    if(key==CODED && keyCode==UP) camThreshold=min(250, camThreshold+10);
+    else if(key==CODED && keyCode==DOWN) camThreshold=max(10, camThreshold-10);
+    else if(key==ENTER || key==RETURN || key==' ') { applyCamTerrain(); camScanOpen=false; }
+    else if(key==ESC || key=='c' || key=='C') { key=0; camScanOpen=false; }
+    return;
+  }
   if(designOpen){if(key==ESC){key=0;if(!designStartup)closeDesigner();}return;}
   if((key=='e'||key=='E')&&!helpOpen){openDesigner(false);return;}
   if(labOpen) {if(key==ESC||key=='l'||key=='L') {key=0;labOpen=false;labDrag=-1;}return;}
@@ -189,6 +233,8 @@ void keyPressed() {
   if(key=='o'||key=='O') openResult();
   if(key=='h'||key=='H') helpOpen=true;
   if(key=='p'||key=='P') {saveFrame(sketchPath("results/screenshot-####.png"));message("화면을 results 폴더에 저장했어요.");}
+  if(key=='f'||key=='F') {exportPdfRequested=true;}
+  if(key=='c'||key=='C') {openCamScan();}
   if(key==ESC) {key=0;paused=true;}
 }
 
@@ -362,4 +408,137 @@ void tickGoalRepeat(float seconds){
 void toggleAutoRepeat(){
   autoRepeat=!autoRepeat;
   if(mode==0&&evolution.goalReached){paused=!autoRepeat;goalRepeatRemaining=2;}
+}
+
+
+void openCamScan() {
+  camScanOpen = true;
+  if (cam == null) {
+    try {
+      cam = new Capture(this, 640, 480);
+      cam.start();
+      camSilImg = createImage(640, 480, RGB);
+    } catch (Exception e) {
+      cam = null;
+      message("웹캠이 없어 마우스 드로잉 모드로 열었어요.");
+    }
+  }
+}
+
+void drawCamScan() {
+  fill(0, 190); noStroke(); rect(0, 0, 1280, 840);
+  fill(PANEL); stroke(LINE); strokeWeight(1.5f); rect(380, 190, 520, 460, 14);
+  fill(TEXT); textAlign(LEFT, TOP); textSize(18);
+  text("웹캠 실루엣 지형 스캔 (CH14 + CH11)", 410, 214);
+  fill(MUTED); textSize(13);
+  text("어두운 선/물체를 비추고 ENTER(또는 SPACE)로 3D 지형에 적용하세요.", 410, 242);
+
+  if (cam != null) {
+    if (cam.available()) {
+      cam.read();
+      cam.loadPixels();
+    }
+    image(cam, 480, 280, 320, 240);
+
+    // 흰 배경 위 검정 점들을 인식해 바닥에서 부드럽게 이어지는 봉오리 윤곽선(초록색 선) 미리보기
+    float[] profile = extractDotTerrain();
+    stroke(TEAL); strokeWeight(3); noFill();
+    beginShape();
+    for (int k = 0; k < profile.length; k++) {
+      float px = map(k, 0, profile.length - 1, 480, 800);
+      float py = map(profile[k], 0, 1, 520, 280);
+      vertex(px, py);
+    }
+    endShape();
+  } else {
+    // 웹캠이 없을 때: 마우스로 직접 지형 그리기
+    fill(BG); stroke(LINE); strokeWeight(1); rect(480, 280, 320, 240, 8);
+    if (mousePressed) {
+      float mx = (mouseX - uiOffsetX) / uiScale;
+      float my = (mouseY - uiOffsetY) / uiScale;
+      if (mx >= 480 && mx <= 800 && my >= 280 && my <= 520) {
+        int idx = constrain(int(map(mx, 480, 800, 0, EvoCore.Terrain.customProfile.length - 1)), 0, EvoCore.Terrain.customProfile.length - 1);
+        double h = constrain(map(my, 520, 280, 0.0f, 0.35f), 0.0f, 0.35f);
+        for (int d = -2; d <= 2; d++) {
+          int j = constrain(idx + d, 0, EvoCore.Terrain.customProfile.length - 1);
+          EvoCore.Terrain.customProfile[j] = h;
+        }
+      }
+    }
+    stroke(TEAL); strokeWeight(3); noFill();
+    beginShape();
+    for (int k = 0; k < EvoCore.Terrain.customProfile.length; k++) {
+      float px = map(k, 0, EvoCore.Terrain.customProfile.length - 1, 480, 800);
+      float py = map((float)EvoCore.Terrain.customProfile[k], 0.0f, 0.35f, 520, 280);
+      vertex(px, py);
+    }
+    endShape();
+  }
+
+  fill(TEXT); textSize(13); textAlign(CENTER, TOP);
+  text("임계값(↑/↓): " + camThreshold + "   |   적용: ENTER / SPACE   |   취소: ESC", 640, 548);
+  textAlign(LEFT, BASELINE);
+}
+
+float[] extractDotTerrain() {
+  int n = EvoCore.Terrain.customProfile.length;
+  float[] raw = new float[n];
+  boolean[] hasDot = new boolean[n];
+  if (cam == null || cam.width <= 0 || cam.height <= 0) return raw;
+  cam.loadPixels();
+  if (cam.pixels == null || cam.pixels.length == 0) return raw;
+
+  int yStart = 10, yEnd = cam.height - 15;
+  for (int k = 0; k < n; k++) {
+    int xStart = int(map(k, 0, n, 0, cam.width - 1));
+    int xEnd = max(xStart + 1, int(map(k + 1, 0, n, 0, cam.width)));
+    float sumB = 0, minB = 255;
+    int minY = yEnd;
+    int count = 0;
+    for (int cx = xStart; cx < xEnd; cx++) {
+      for (int cy = yStart; cy < yEnd; cy++) {
+        float b = brightness(cam.pixels[cy * cam.width + cx]);
+        sumB += b;
+        count++;
+        if (b < minB) { minB = b; minY = cy; }
+      }
+    }
+    float avgB = sumB / max(1, count);
+    if (avgB - minB > 15) {
+      hasDot[k] = true;
+      raw[k] = constrain(map(minY, yEnd, yStart, 0.0f, 1.0f), 0.0f, 1.0f);
+    }
+  }
+
+  // 바닥(0)에서 시작해 인식된 점들을 부드럽게 이어줌
+  hasDot[0] = true;
+  hasDot[n - 1] = true;
+  float[] out = new float[n];
+  int prev = 0;
+  for (int k = 1; k < n; k++) {
+    if (hasDot[k]) {
+      for (int j = prev; j <= k; j++) {
+        float t = (k == prev) ? 0 : float(j - prev) / float(k - prev);
+        float smoothT = t * t * (3 - 2 * t);
+        out[j] = lerp(raw[prev], raw[k], smoothT);
+      }
+      prev = k;
+    }
+  }
+  return out;
+}
+
+void applyCamTerrain() {
+  if (cam != null) {
+    float[] profile = extractDotTerrain();
+    for (int k = 0; k < EvoCore.Terrain.customProfile.length; k++) {
+      EvoCore.Terrain.customProfile[k] = profile[k] * 0.35f;
+    }
+  }
+  terrain = new EvoCore.Terrain(3);
+  newExperiment(false);
+  message("커스텀 지형을 3D 시뮬레이션에 적용했어요!");
+}
+void captureEvent(Capture c) {
+  c.read();
 }
