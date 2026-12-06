@@ -64,7 +64,7 @@ void drawViewportLabels(EvoCore.Creature c) {
   rightLabel(state+"  ·  "+(importedResult?"저장된 결과":nf(evolution.generation,3)+" 세대"),1256,121,12,MUTED);
   noFill();stroke(LINE);rect(VIEW_X,VIEW_Y,VIEW_W,VIEW_H);noStroke();
   fill(BG,220);rect(300,164,184,50,8);label(mode==0?(evolution.goalDistance>0?(evolution.goalReached?"골인한 개체":"현재 관찰 개체"):(evolution.completedGenerations==0?"기본 보행 개체":"이전 세대 우승 개체")):mode==1?(timelineOverride==null?"최고 기록의 개체":timelineOverride.generation+"세대 우승 개체"):mode==4?"선택한 두 실험 A / B":mode==3?"같은 개체, 보정 ON / OFF":"같은 조건, 다른 움직임",314,185,13,TEXT);
-  label(new String[]{"평지","경사","언덕","커스텀"}[terrain.mode]+(naturalGait?(freeGait?"  /  자유 탐색":"  /  4박 보행"):"  /  이전 보행"),314,203,11,MUTED);
+  label(new String[]{"평지","경사","언덕"}[terrain.mode]+(naturalGait?(freeGait?"  /  자유 탐색":"  /  4박 보행"):"  /  이전 보행"),314,203,11,MUTED);
   if(mode>=2) {fill(BG,220);rect(300,222,184,29,7);fill(TEAL);circle(314,237,6);label(mode==4?"기록 A":mode==3?"보정 ON":"최고 개체",324,241,11,TEXT);fill(#91B5FF);circle(399,237,6);label(mode==4?"기록 B":mode==3?"보정 OFF":"초기 개체",409,241,11,TEXT);}
   if(mode!=3)tab(852,98,176,36,"골인 후 반복  "+(autoRepeat?"ON":"OFF"),autoRepeat);
   drawBalanceSensors(c);
@@ -87,7 +87,7 @@ void drawViewportLabels(EvoCore.Creature c) {
     label("최대 "+nf((float)c.routeMaxError(),1,2)+"m   ·   소요 "+nf((float)c.time,1,1)+"초"+(c.routeMaxError()>EvoCore.ROUTE_MAX_ERROR?" · 경로 이탈":""),513,262,11,c.routeMaxError()>EvoCore.ROUTE_MAX_ERROR?CORAL:MUTED);
     hint(501,228,430,43,"몸통 중심 기준: 전체 경로 최대 이탈 0.50m, RMS 0.25m, 골인 순간 0.35m 이내. 유효 골인 중 빠른 도착을 선택합니다. 선은 평가용이며 몸을 강제로 옮기지 않습니다.");
   }
-  label("노브/드래그로 회전  ·  휠로 확대",302,526,11,MUTED);
+  label("드래그로 회전  ·  휠로 확대",302,526,11,MUTED);
   if(c.failed) badge(622,491,296,29,"개체 평가 종료 · 다음 실험을 기다리는 중",BG,CORAL);
 }
 void drawTransport() {
@@ -209,7 +209,6 @@ void drawRecentStats(){
   hint(294,740,950,54,"최근 최대 10세대 시도. 성공률은 집단 중 골인 여부, 나머지는 각 시도의 골인/최고 점수 개체 평균입니다. 근육 지표는 길이 변화율의 제곱 누적값/시간이며 실제 에너지(J)가 아닙니다.");
 }
 void mousePressed() {
-  if(cp5!=null && cp5.isMouseOver()) return;
   updateUILayout();if(designOpen){designerMousePressed();return;}if(labOpen) {labMousePressed();return;}if(helpOpen) {if(hit(844,208,66,32)) helpOpen=false;return;}
   if(!(mode==4&&LabCore.bodyComparable(compareA,compareB))&&activeFinishDistance()>0&&hit(recentStatsVisible?1110:302,716,132,22)){recentStatsVisible=!recentStatsVisible;return;}
   if(hit(832,24,136,34)){openDesigner(false);return;}

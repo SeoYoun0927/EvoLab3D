@@ -115,9 +115,8 @@ public class EvoCore {
 
     public static class Terrain {
         public int mode;
-        public static double[] customProfile = new double[64];
         public Terrain(int mode) {
-            if (mode<0 || mode>3) throw new IllegalArgumentException("Unknown terrain");
+            if (mode<0 || mode>2) throw new IllegalArgumentException("Unknown terrain");
             this.mode=mode;
         }
         public double height(double x,double z) {
@@ -125,14 +124,6 @@ public class EvoCore {
             if (mode==2) {
                 double ramp=Math.max(0,Math.min(1,(x-1.5)/1.5));
                 return ramp*0.075*(Math.sin(2.4*x)+0.45*Math.sin(2.0*z));
-            }
-            if (mode==3) {
-                if (x<=1.0) return 0;
-                double t=Math.max(0,Math.min(1,(x-1.0)/12.0))*(customProfile.length-1);
-                int i=(int)Math.floor(t);
-                int j=Math.min(customProfile.length-1,i+1);
-                double f=t-i;
-                return customProfile[i]*(1-f)+customProfile[j]*f;
             }
             return 0;
         }
